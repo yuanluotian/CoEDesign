@@ -36,15 +36,16 @@ if __name__=="__main__":
     parser.add_argument("--ret-dir", type=str) # /home/luotian/HelixSyn_v2/tmp
     parser.add_argument("--inference-steps", type=int, default=20) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
     parser.add_argument("--n-confs", type=int, default=10) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
+    parser.add_argument("--esm-dir", default="checkpoints/protein_esm")
     opt = parser.parse_args()
 
     sys.path.append("/home/luotian/CoeDesign/diffdock")
 
-    from utils.utils import get_model, crop_beyond
-    from utils.diffusion_utils import set_time, modify_conformer_batch
-    from utils.diffusion_utils import t_to_sigma as t_to_sigma_compl, get_t_schedule
+    from diffdock.utils.utils import get_model, crop_beyond
+    from diffdock.utils.diffusion_utils import set_time, modify_conformer_batch
+    from diffdock.utils.diffusion_utils import t_to_sigma as t_to_sigma_compl, get_t_schedule
     # from inference_utils import InferenceDataset
-    from datasets.process_mols import read_molecule, get_lig_graph_with_matching, moad_extract_receptor_structure, write_mol_with_coords
+    from diffdock.datasets.process_mols import read_molecule, get_lig_graph_with_matching, moad_extract_receptor_structure, write_mol_with_coords
 
     class InferenceDataset(Dataset):
         def __init__(self, complex_names, protein_file, ligand_descriptions, 
@@ -60,7 +61,16 @@ if __name__=="__main__":
             self.knn_only_graph = knn_only_graph  
 
             self.protein_file = protein_file
-            self.protein_lm_embeddings = torch.load(self.protein_file.replace(".pdb", "_esm_embeds.pt"))
+            self.protein_lm_embeddings = torch.load(
+                os.path.join(
+                    opt.esm_dir,
+                    os.path.basename(self.protein_file).replace(
+                        ".pdb", "_esm_embeds.pt"
+                    )
+                ),
+                map_location="cpu",
+                weights_only=True,
+            )
             self.complex_names = complex_names
             self.ligand_descriptions = ligand_descriptions
 

@@ -4,7 +4,7 @@ from collections import defaultdict
 import prody as pr
 import os
 
-from datasets.constants import chi, atom_order, aa_long2short, aa_short2aa_idx, aa_idx2aa_short
+from diffdock.datasets.constants import chi, atom_order, aa_long2short, aa_short2aa_idx, aa_idx2aa_short
 
 
 def get_dihedral_indices(resname, chi_num):

@@ -44,11 +44,11 @@ def _score(exp, omega, eps, L=2000):  # score of density over SO(3)
     return dSigma / exp
 
 
-if os.path.exists('/home/luotian/DiffDock-main/.so3_omegas_array4.npy'):
-    _omegas_array = np.load('/home/luotian/DiffDock-main/.so3_omegas_array4.npy')
-    _cdf_vals = np.load('/home/luotian/DiffDock-main/.so3_cdf_vals4.npy')
-    _score_norms = np.load('/home/luotian/DiffDock-main/.so3_score_norms4.npy')
-    _exp_score_norms = np.load('/home/luotian/DiffDock-main/.so3_exp_score_norms4.npy')
+if os.path.exists('/data/coedesign/CoEDesign/checkpoints/.so3_omegas_array4.npy'):
+    _omegas_array = np.load('/data/coedesign/CoEDesign/checkpoints/.so3_omegas_array4.npy')
+    _cdf_vals = np.load('/data/coedesign/CoEDesign/checkpoints/.so3_cdf_vals4.npy')
+    _score_norms = np.load('/data/coedesign/CoEDesign/checkpoints/.so3_score_norms4.npy')
+    _exp_score_norms = np.load('/data/coedesign/CoEDesign/checkpoints/.so3_exp_score_norms4.npy')
 else:
     _eps_array = 10 ** np.linspace(np.log10(MIN_EPS), np.log10(MAX_EPS), N_EPS)
     _omegas_array = np.linspace(0, np.pi, X_N + 1)[1:]
@@ -61,10 +61,10 @@ else:
 
     _exp_score_norms = np.sqrt(np.sum(_score_norms**2 * _pdf_vals, axis=1) / np.sum(_pdf_vals, axis=1) / np.pi)
 
-    np.save('.so3_omegas_array4.npy', _omegas_array)
-    np.save('.so3_cdf_vals4.npy', _cdf_vals)
-    np.save('.so3_score_norms4.npy', _score_norms)
-    np.save('.so3_exp_score_norms4.npy', _exp_score_norms)
+    np.save('/data/coedesign/CoEDesign/checkpoints/.so3_omegas_array4.npy', _omegas_array)
+    np.save('/data/coedesign/CoEDesign/checkpoints/.so3_cdf_vals4.npy', _cdf_vals)
+    np.save('/data/coedesign/CoEDesign/checkpoints/.so3_score_norms4.npy', _score_norms)
+    np.save('/data/coedesign/CoEDesign/checkpoints/.so3_exp_score_norms4.npy', _exp_score_norms)
 
 def sample(eps):
     eps_idx = (np.log10(eps) - np.log10(MIN_EPS)) / (np.log10(MAX_EPS) - np.log10(MIN_EPS)) * N_EPS

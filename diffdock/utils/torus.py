@@ -28,16 +28,16 @@ SIGMA_MIN, SIGMA_MAX, SIGMA_N = 3e-3, 2, 5000  # relative to pi
 x = 10 ** np.linspace(np.log10(X_MIN), 0, X_N + 1) * np.pi
 sigma = 10 ** np.linspace(np.log10(SIGMA_MIN), np.log10(SIGMA_MAX), SIGMA_N + 1) * np.pi
 
-if os.path.exists('/home/luotian/DiffDock-main/.p.npy'):
-    p_ = np.load('/home/luotian/DiffDock-main/.p.npy')
-    score_ = np.load('/home/luotian/DiffDock-main/.score.npy')
+if os.path.exists('/data/coedesign/CoEDesign/checkpoints/.p.npy'):
+    p_ = np.load('/data/coedesign/CoEDesign/checkpoints/.p.npy')
+    score_ = np.load('/data/coedesign/CoEDesign/checkpoints/.score.npy')
 else:
     p_ = p(x, sigma[:, None], N=100)
-    np.save('.p.npy', p_)
+    np.save('/data/coedesign/CoEDesign/checkpoints/.p.npy', p_)
 
     eps = np.finfo(p_.dtype).eps
     score_ = grad(x, sigma[:, None], N=100) / (p_ + eps)
-    np.save('.score.npy', score_)
+    np.save('/data/coedesign/CoEDesign/checkpoints/.score.npy', score_)
 
 
 def score(x, sigma):

@@ -9,26 +9,26 @@ import numpy as np
 import torch
 import yaml
 from rdkit import Chem
-from rdkit.Chem import RemoveHs, MolToPDBFile
+# from rdkit.Chem import RemoveHs, MolToPDBFile
 from torch import nn, Tensor
-from torch_geometric.nn.data_parallel import DataParallel
+# DataParallel is imported only when parallel inference is requested
 from torch_geometric.utils import degree, subgraph
 
-from models.aa_model import AAModel
-from models.cg_model import CGModel
-from models.old_aa_model import AAOldModel
-from models.old_cg_model import CGOldModel
-from utils.diffusion_utils import get_timestep_embedding
+from diffdock.models.aa_model import AAModel
+from diffdock.models.cg_model import CGModel
+from diffdock.models.old_aa_model import AAOldModel
+from diffdock.models.old_cg_model import CGOldModel
+from diffdock.utils.diffusion_utils import get_timestep_embedding
 
 
 def get_obrmsd(mol1_path, mol2_path, cache_name=None):
     cache_name = datetime.now().strftime('date%d-%m_time%H-%M-%S.%f') if cache_name is None else cache_name
     os.makedirs(".openbabel_cache", exist_ok=True)
     if not isinstance(mol1_path, str):
-        MolToPDBFile(mol1_path, '.openbabel_cache/obrmsd_mol1_cache.pdb')
+        Chem.MolToPDBFile(mol1_path, '.openbabel_cache/obrmsd_mol1_cache.pdb')
         mol1_path = '.openbabel_cache/obrmsd_mol1_cache.pdb'
     if not isinstance(mol2_path, str):
-        MolToPDBFile(mol2_path, '.openbabel_cache/obrmsd_mol2_cache.pdb')
+        Chem.MolToPDBFile(mol2_path, '.openbabel_cache/obrmsd_mol2_cache.pdb')
         mol2_path = '.openbabel_cache/obrmsd_mol2_cache.pdb'
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -55,7 +55,7 @@ def remove_all_hs(mol):
     params.removeOnlyHNeighbors = True
     params.removeWithQuery = True
     params.removeWithWedgedBond = True
-    return RemoveHs(mol, params)
+    return Chem.RemoveHs(mol, params)
 
 
 def read_strings_from_txt(path):
@@ -276,6 +276,7 @@ def get_model(args, device, t_to_sigma, no_parallel=False, confidence_mode=False
                             depthwise_convolution=args.depthwise_convolution if hasattr(args, 'depthwise_convolution') else False)
 
     if device.type == 'cuda' and not no_parallel and ('dataset' not in args or not args.dataset == 'torsional'):
+        from torch_geometric.nn import DataParallel
         model = DataParallel(model)
     model.to(device)
     return model

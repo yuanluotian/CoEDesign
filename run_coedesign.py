@@ -1,781 +1,564 @@
-import logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-logger = logging.getLogger(__name__)
+from __future__ import annotations
 
-import os
-import json
-import time
+import argparse
 import copy
-import random
+import json
+import math
 import shutil
-import pickle
 import subprocess
-import numpy as np
-from tqdm import tqdm
-from rdkit import Chem
-from joblib import Parallel, delayed
-
-from retro import RetroModule, PseudoRetroModule
-from VINA import batch_VINA_dock_func
-from utils.surrogate import SurrogateModel
-from DTI import batch_DTI_func
-from utils.tools import flatten_list, fold_list
-from diffdock import diffdock_inference
+import sys
+from pathlib import Path
 
 
-def subp_run(cmd, logger=None):
-    r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
-    if logger is None:
-        if not r.stderr.startswith("1 molecule converted"):
-            if r.stdout.strip() != "":
-                print(r.stdout.strip())
-            if r.stderr.strip() != "":
-                print(r.stderr.strip())
+DEFAULT_CHECKPOINT_ROOT = Path("/data/coedesign/CoEDesign/checkpoints")
+DEFAULT_RTMSCORE_NAME = "Allpdb65k_pdbbind2020_hd128_ng20_dt7.0.pth"
+DEFAULT_BRANCH_LIBRARY = Path("/data/coedesign/dataset_curation/data/processed/branch_library")
+def argument_parser():
+    parser = argparse.ArgumentParser(description="Run one CoEDesign inference step with the existing model modules")
+    parser.add_argument("--protein", type=Path, required=True)
+    parser.add_argument("--ligand", type=Path, required=True)
+    parser.add_argument("--route", type=Path, required=True)
+    parser.add_argument("--checkpoint-root", type=Path, default=DEFAULT_CHECKPOINT_ROOT)
+    parser.add_argument("--unimol-checkpoint", type=Path)
+    parser.add_argument("--guidance-checkpoint", type=Path)
+    parser.add_argument("--rtmscore-checkpoint", type=Path)
+    parser.add_argument("--unimol-source", type=Path)
+    parser.add_argument("--branch-library", type=Path)
+    parser.add_argument("--branch-pool-size", type=int, default=4096)
+    parser.add_argument("--max-branches", type=int, default=32)
+    parser.add_argument("--max-sites", type=int, default=16)
+    parser.add_argument("--max-reaction-attempts", type=int, default=256)
+    parser.add_argument("--output", type=Path, default=Path("outputs/coedesign_single_step"))
+    parser.add_argument("--route-index", type=int, default=0)
+    parser.add_argument("--steps", type=int, default=1)
+    parser.add_argument("--pocket-reference-ligand", type=Path)
+    parser.add_argument("--device", default="cuda:0")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--sampling-steps", type=int, default=20)
+    parser.add_argument("--min-product-atoms", type=int, default=2)
+    parser.add_argument("--min-surviving-fraction", type=float, default=0.5)
+    parser.add_argument("--alignment-maxiter", type=int, default=30)
+    parser.add_argument("--check-only", action="store_true")
+    return parser
+
+
+def resolve_paths(args, project_root=None):
+    root = Path(project_root or Path(__file__).resolve().parent).resolve()
+    checkpoint_root = args.checkpoint_root.expanduser().resolve()
+    protein = args.protein.expanduser().resolve()
+    ligand = args.ligand.expanduser().resolve()
+    route = args.route.expanduser().resolve()
+    output = args.output.expanduser().resolve()
+    unimol_checkpoint = (
+        args.unimol_checkpoint.expanduser().resolve()
+        if args.unimol_checkpoint is not None
+        else checkpoint_root / "unimol_docking_v2_240517.pt"
+    )
+    rtmscore_checkpoint = (
+        args.rtmscore_checkpoint.expanduser().resolve()
+        if args.rtmscore_checkpoint is not None
+        else checkpoint_root / DEFAULT_RTMSCORE_NAME
+    )
+    unimol_source = (
+        args.unimol_source.expanduser().resolve()
+        if args.unimol_source is not None
+        else root / "unimol"
+    )
+    branch_library = (
+        args.branch_library.expanduser().resolve()
+        if args.branch_library is not None
+        else (DEFAULT_BRANCH_LIBRARY.resolve() if (DEFAULT_BRANCH_LIBRARY / "branch_library.sqlite3").is_file() else None)
+    )
+    pocket_reference = getattr(args, "pocket_reference_ligand", None)
+    pocket_reference = pocket_reference.expanduser().resolve() if pocket_reference is not None else ligand
+    return {
+        "root": root,
+        "protein": protein,
+        "ligand": ligand,
+        "route": route,
+        "checkpoint_root": checkpoint_root,
+        "unimol_checkpoint": unimol_checkpoint,
+        "guidance_checkpoint": getattr(args, "guidance_checkpoint", None).expanduser().resolve() if getattr(args, "guidance_checkpoint", None) else None,
+        "rtmscore_checkpoint": rtmscore_checkpoint,
+        "dictionary_dir": checkpoint_root / "unimol_dicts",
+        "unimol_source": unimol_source,
+        "branch_library": branch_library,
+        "pocket_reference_ligand": pocket_reference,
+        "output": output,
+    }
+
+
+def inspect_inputs(args, paths):
+    file_paths = {
+        "protein": paths["protein"],
+        "ligand": paths["ligand"],
+        "pocket_reference_ligand": paths["pocket_reference_ligand"],
+        "diffdock_config": paths["checkpoint_root"] / "score_model" / "model_parameters.yml",
+        "diffdock_weights": paths["checkpoint_root"] / "score_model" / "best_ema_inference_epoch_model.pt",
+        "unimol_checkpoint": paths["unimol_checkpoint"],
+        "rtmscore_checkpoint": paths["rtmscore_checkpoint"],
+        "molecule_dictionary": paths["dictionary_dir"] / "dict_mol.txt",
+        "pocket_dictionary": paths["dictionary_dir"] / "dict_pkt.txt",
+        "unimol_source": paths["unimol_source"] / "models" / "docking_pose_v2.py",
+    }
+    for script in (
+        "run_diffdock_pose.py",
+        "run_unimol_guidance.py",
+        "prepare_1a4m_route.py",
+        "run_synthesis_route.py",
+        "run_pose_alignment.py",
+        "run_rtmscore.py",
+    ):
+        file_paths[script] = paths["root"] / script
+    if paths["guidance_checkpoint"] is not None:
+        file_paths["guidance_checkpoint"] = paths["guidance_checkpoint"]
+    if paths["branch_library"] is not None:
+        library = paths["branch_library"]
+        file_paths["branch_library"] = (library / "branch_library.sqlite3") if library.is_dir() else library
+    report = {name: {"path": str(path), "exists": path.is_file()} for name, path in file_paths.items()}
+    if paths["route"].is_dir():
+        routes = sorted(paths["route"].glob("route_*.json"))
+    elif paths["route"].is_file() and paths["route"].suffix.lower() == ".json":
+        routes = [paths["route"]]
     else:
-        if not r.stderr.startswith("1 molecule converted"):
-            if r.stdout.strip() != "":
-                logger.debug(r.stdout.strip())
-            if r.stderr.strip() != "":
-                logger.error(r.stderr.strip())
-    return r.returncode
+        routes = []
+    report["route"] = {
+        "path": str(paths["route"]),
+        "exists": len(routes) > 0,
+        "route_count": len(routes),
+        "selected_index": args.route_index,
+        "selected_file": str(routes[args.route_index]) if 0 <= args.route_index < len(routes) else None,
+    }
+    if args.steps < 1:
+        raise ValueError("steps must be >= 1")
+    if args.sampling_steps < 5 or args.route_index < 0 or args.alignment_maxiter < 1:
+        raise ValueError("sampling_steps must be >=5, route_index >=0, and alignment_maxiter >=1")
+    if args.min_product_atoms < 1 or not 0 < args.min_surviving_fraction <= 1:
+        raise ValueError("Invalid synthesis route editing constraints")
+    if args.branch_pool_size < 1 or args.max_branches < 1 or args.max_sites < 1 or args.max_reaction_attempts < 1:
+        raise ValueError("Invalid branch sampling parameters")
+    if paths["ligand"].suffix.lower() != ".sdf" or paths["protein"].suffix.lower() != ".pdb":
+        raise ValueError("Expected --protein .pdb and --ligand .sdf")
+    return report
 
 
-def process_pdbqts_to_mol2s(ret):
-    _ret = []
-    for i in range(1, 10):
+def require_inputs(report):
+    missing = [name for name, item in report.items() if not item["exists"]]
+    if missing:
+        raise FileNotFoundError("Missing required resources: " + ", ".join(missing))
+    if report["route"]["selected_file"] is None:
+        raise ValueError("--route-index does not select an available route")
+
+
+def read_json(path):
+    with Path(path).open(encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def write_json(path, payload):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def last_json(stdout):
+    decoder = json.JSONDecoder()
+    for index in (i for i, character in enumerate(stdout) if character == "{"):
         try:
-            _pdbqt = os.path.join(ret['dir'], f"pocket_user_defined_docking{i}.pdbqt")
-            _mol2 = _pdbqt.replace(".pdbqt", ".mol2")
-            if os.path.isfile(_pdbqt):
-                subp_run(f"/usr/bin/obabel -ipdbqt {_pdbqt} -omol2 -O{_mol2}")
-            if os.path.isfile(_mol2):
-                _ret.append(_mol2)
-        except Exception:
+            value, consumed = decoder.raw_decode(stdout[index:])
+        except json.JSONDecodeError:
             continue
-    return _ret
+        if isinstance(value, dict) and not stdout[index + consumed:].strip():
+            return value
+    raise ValueError("Stage did not return a valid final JSON object")
 
 
-def ensure_dir(path):
-    os.makedirs(path, exist_ok=True)
-    return path
+def invoke_stage(stage, command, project_root, log_path):
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    print(f"\n[{stage}] {' '.join(command)}", flush=True)
+    captured = []
+    with log_path.open("w", encoding="utf-8") as log:
+        with subprocess.Popen(
+            command,
+            cwd=str(project_root),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        ) as process:
+            for line in process.stdout:
+                print(line, end="", flush=True)
+                log.write(line)
+                captured.append(line)
+            returncode = process.wait()
+    if returncode:
+        raise RuntimeError(f"{stage} exited with code {returncode}; see {log_path}")
+    return "".join(captured)
 
 
-def dump_json(obj, path):
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(obj, f, indent=2, ensure_ascii=False)
+def run_pipeline(args, project_root=None, runner=None):
+    paths = resolve_paths(args, project_root)
+    inspection = inspect_inputs(args, paths)
+    if args.check_only:
+        report = {"requirements": inspection, "ready": all(entry["exists"] for entry in inspection.values()) and inspection["route"]["selected_file"] is not None}
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return report
+    require_inputs(inspection)
+    output = paths["output"]
+    if output.exists() and any(output.iterdir()):
+        raise FileExistsError(f"Output directory is not empty: {output}. Select a new --output path")
+    output.mkdir(parents=True, exist_ok=True)
+    selected_route = Path(inspection["route"]["selected_file"])
+    summary_path = output / "inference_summary.json"
+    summary = {
+        "status": "running",
+        "pipeline": "CoEDesign single-step inference",
+        "guidance_status": str(paths["guidance_checkpoint"]) if paths["guidance_checkpoint"] is not None else "random_initialization_not_trained",
+        "selection_mode": "sample_extension_replacement_only",
+        "coordinates_taken_from_route": False,
+        "stereochemistry_considered": False,
+        "inputs": {name: str(paths[name]) for name in ("protein", "ligand", "route", "checkpoint_root")},
+        "selected_route": str(selected_route),
+        "stages": {},
+        "artifacts": {},
+    }
+    write_json(summary_path, summary)
+    current_stage = None
+    runner = runner or invoke_stage
 
+    def stage(name, arguments, expected_files=()):
+        nonlocal current_stage
+        current_stage = name
+        log_path = output / "logs" / f"{name}.log"
+        summary["stages"][name] = {"status": "running", "log": str(log_path)}
+        write_json(summary_path, summary)
+        command = [sys.executable, "-u", str(paths["root"] / arguments[0]), *map(str, arguments[1:])]
+        stdout = runner(name, command, paths["root"], log_path)
+        missing = [str(path) for path in expected_files if not Path(path).is_file()]
+        if missing:
+            raise FileNotFoundError(f"{name} did not produce required outputs: {missing}")
+        summary["stages"][name]["status"] = "completed"
+        write_json(summary_path, summary)
+        return stdout
 
-def load_pkl(path):
-    with open(path, "rb") as f:
-        return pickle.load(f)
-
-
-def save_pkl(obj, path):
-    with open(path, "wb") as f:
-        pickle.dump(obj, f)
-
-
-class References:
-    def __init__(self):
-        self.library = []
-
-    @classmethod
-    def load_csv(cls, csv_path):
-        rs = cls()
-        lines = open(csv_path, "r").read().splitlines()
-        for line in lines[1:]:
-            smi, site = line.split(",")
-            site = tuple(map(int, site.split()))
-            _d = {
-                "index": len(rs.library),
-                "smiles": smi,
-                "site": site,
-                "n visit": 0,
-                "rtmscore": None,
-                "pose path": None
-            }
-            rs.library.append(_d)
-        return rs
-
-    def __str__(self):
-        return "{} reference molecules".format(len(self.library))
-
-    def __repr__(self):
-        return self.__str__()
-
-    def __len__(self):
-        return len(self.library)
-
-    def sample(self, _n):
-        _indexs = np.arange(len(self))
-        np.random.shuffle(_indexs)
-        __indexs = _indexs[:_n]
-        return [copy.deepcopy(self.library[__i]) for __i in __indexs]
-
-
-class QueueDict:
-    def __init__(self, max_len=50000):
-        self._dict = {}
-        self.length = 0
-        self.max_len = max_len
-
-    def append(self, k, v):
-        if k in self._dict:
-            self._dict[k] = v
-            return
-        if self.length >= self.max_len:
-            _k = min(self._dict.keys(), key=lambda x: self._dict[x][0])
-            self._dict.pop(_k)
-            self.length -= 1
-        self._dict[k] = v
-        self.length += 1
-
-    def __getitem__(self, _k):
-        if _k in self._dict:
-            return self._dict[_k]
-        return None
-
-    def reset(self):
-        self._dict = {}
-        self.length = 0
-
-    def to_train_data(self):
-        smis, scores = [], []
-        for smi, (score, path) in self._dict.items():
-            smis.append(smi)
-            scores.append(score)
-        return smis, scores
-
-    def to_sorted_list(self, reverse=True):
-        ret = []
-        for smi, (score, path) in self._dict.items():
-            ret.append((smi, score, path))
-        ret = sorted(ret, key=lambda x: x[1], reverse=reverse)
-        return ret
-
-    def save_csv(self, path):
-        lines = ["SMILES,Score,Pose path\n"]
-        for smi, score, pose_path in self.to_sorted_list():
-            lines.append(f"{smi},{score},{pose_path}\n")
-        open(path, "w").writelines(lines)
-
-
-class Evolution:
-    def __init__(self, reference):
-        self.trace = {}
-        self.length = 0
-        self.reference = reference
-        self.ongoing_step = None
-
-    def __len__(self):
-        return self.length
-
-    def last_step(self):
-        if self.length == 0:
-            return None
-        return self.trace[self.length - 1]
-
-    def append_step(self, _step):
-        self.trace[self.length] = _step
-        self.length += 1
-
-    def reset_buffer(self):
-        self.ongoing_step = None
-
-    def to_dict(self):
-        return {
-            "length": self.length,
-            "reference": self.reference,
-            "trace": {k: v.to_dict() for k, v in self.trace.items()}
-        }
-
-
-class OptimizationStep:
-    def __init__(self):
-        self.source = {}
-        self.target = {}
-        self.optimization = {
-            "site": [],
-            "direction": None,
-            "edited syn routes": [],
-            "selected syn routes": None,
-            "selected syn route score": None,
-            "diffdock pose path": None,
-            "diffdock raw output": None,
-        }
-
-    @classmethod
-    def init_from_reference(cls, reference):
-        _step = cls()
-        _step.source['smiles'] = reference['smiles']
-        _step.source['pose path'] = reference['pose path']
-        _step.source['rtmscore'] = reference['rtmscore']
-        _step.optimization['site'] = reference['site']
-        return _step
-
-    @classmethod
-    def init_from_last_step(cls, _step):
-        __step = cls()
-        __step.source['smiles'] = _step.target['smiles']
-        __step.source['pose path'] = _step.target['pose path']
-        __step.source['rtmscore'] = _step.target['rtmscore']
-        return __step
-
-    def to_dict(self):
-        return {
-            "source": self.source,
-            "target": self.target,
-            "optimization": self._serialize_optimization()
-        }
-
-    def _serialize_optimization(self):
-        ret = {}
-        for k, v in self.optimization.items():
-            if k == "edited syn routes":
-                _tmp = []
-                for x in v:
-                    _tmp.append({
-                        "processed_smiles": getattr(x, "processed_smiles", None),
-                        "repr": str(x)
-                    })
-                ret[k] = _tmp
-            elif k == "selected syn routes":
-                if v is None:
-                    ret[k] = None
-                else:
-                    ret[k] = {
-                        "processed_smiles": getattr(v, "processed_smiles", None),
-                        "repr": str(v)
-                    }
-            else:
-                ret[k] = v
-        return ret
-
-
-class coedesign:
-    def __init__(self, opt):
-        self.opt = opt
-        self.num_cores = opt.num_cores
-        self.save_path = opt.save_path
-        self.tmp_path = opt.tmp_path
-        ensure_dir(self.save_path)
-        ensure_dir(self.tmp_path)
-        ensure_dir(os.path.join(self.save_path, "poses"))
-        ensure_dir(os.path.join(self.save_path, "states"))
-        ensure_dir(os.path.join(self.save_path, "reports"))
-        if opt.pseudo_retro:
-            self.retro_module = PseudoRetroModule(opt)
-        else:
-            self.retro_module = RetroModule(opt)
-        self.protein_pdb_path = opt.protein_pdb_path
-        self.protein_pocket = opt.protein_pocket
-        logger.info(self.retro_module)
-        self.batch_size = opt.batch_size
-        self.bucket_size = opt.bucket_size
-        self.beam_size = getattr(opt, "beam_size", 1)
-        self.device0 = opt.device0
-        self.aff_surrogate = SurrogateModel(opt.device0, opt.surrogate_batch_size)
-        self.pot_surrogate = SurrogateModel(opt.device0, opt.surrogate_batch_size)
-        logger.info(self.aff_surrogate)
-        logger.info(self.pot_surrogate)
-        self.qd = QueueDict(max_len=getattr(opt, "queue_max_len", 50000))
-        self.generated_mol_file_0 = os.path.join(self.save_path, "generated_mol_file_0.csv")
-        self.generated_mol_file_1 = os.path.join(self.save_path, "generated_mol_file_1.csv")
-        open(self.generated_mol_file_0, "w").writelines("SMILES\n")
-        open(self.generated_mol_file_1, "w").writelines("SMILES,RTMScore,Pose path\n")
-        self.pose_index = 0
-        self.rtmscore_batch_size = opt.rtmscore_batch_size
-        self.rtmscore_model_pt = opt.rtmscore_model_path
-        self.references = References.load_csv(opt.reference_path)
-        logger.info(self.references)
-        self.warmup_epochs = opt.warmup_epochs
-        self.total_epochs = opt.total_epochs
-        self.current_epoch = 1
-        self.time_horizon = opt.time_horizon
-        self.random_site_and_direction = opt.random_site_and_direction
-        self.use_diffdock = getattr(opt, "use_diffdock", True)
-        self.diffdock_samples_per_complex = getattr(opt, "diffdock_samples_per_complex", 10)
-        self.diffdock_inference_steps = getattr(opt, "diffdock_inference_steps", 20)
-        self.train_surrogate_every = getattr(opt, "train_surrogate_every", 1)
-        self.max_reference_factor = getattr(opt, "max_reference_factor", 100)
-        self.state_dir = os.path.join(self.save_path, "states")
-        self.report_dir = os.path.join(self.save_path, "reports")
-        self.pose_dir = os.path.join(self.save_path, "poses")
-        if not os.path.exists(self.protein_pdb_path.replace(".pdb", "_esm_embeds.pt")):
-            _cmd = "CUDA_VISIBLE_DEVICES={device} /home/anaconda3/envs/diffdock/bin/python /home/luotian/coedesign_v2/diffdock/compute_protein_esm_embeds.py --esm-checkpoint {esm_ckpt} --protein-file {pkt_file}".format(
-                device=self.device0,
-                esm_ckpt=opt.esm_ckpt,
-                pkt_file=self.protein_pdb_path
-            )
-            os.system(_cmd)
-        self.vina_log_file = os.path.join(self.save_path, "poses/vina.log")
-        self.diffdock_log_file = os.path.join(self.save_path, "poses/diffdock.log")
-        self.rtmscore_log_file = os.path.join(self.save_path, "poses/rtmscore.log")
-        open(self.vina_log_file, "w")
-        open(self.diffdock_log_file, "w")
-        open(self.rtmscore_log_file, "w")
-        self.global_stats = {
-            "epochs": [],
-            "num_generated_smiles": 0,
-            "num_success_pose_cache_hits": 0,
-            "num_success_new_docks": 0,
-            "num_failed_docks": 0,
-            "num_surrogate_trains": 0
-        }
-
-    def save_state(self, evolutions, epoch, step=None):
-        if step is None:
-            path = os.path.join(self.state_dir, f"epoch_{epoch}.pkl")
-        else:
-            path = os.path.join(self.state_dir, f"epoch_{epoch}_step_{step}.pkl")
-        save_pkl(evolutions, path)
-        return path
-
-    def export_epoch_report(self, epoch, evolutions):
-        report = {
-            "epoch": epoch,
-            "num_buckets": len(evolutions),
-            "bucket_size": self.bucket_size,
-            "evolutions": [[e.to_dict() for e in bucket] for bucket in evolutions],
-            "queue_size": self.qd.length,
-            "top_queue": self.qd.to_sorted_list()[:50]
-        }
-        path = os.path.join(self.report_dir, f"epoch_{epoch}.json")
-        dump_json(report, path)
-        return path
-
-    def batch_docking_func(self, smiles_list):
-        results = batch_VINA_dock_func(
-            smiles_list=smiles_list,
-            protein_file_path_list=[self.protein_pdb_path for _ in smiles_list],
-            protein_pocket_info_list=[self.protein_pocket for _ in smiles_list],
-            num_cores=1,
-            save_docked_file_path=self.pose_dir,
-            log_file=self.vina_log_file
+    try:
+        pose_dir = output / "pose"
+        stage(
+            "pose_evolution",
+            [
+                "run_diffdock_pose.py", "--protein", paths["protein"], "--ligand", paths["ligand"],
+                "--checkpoint-root", paths["checkpoint_root"], "--output-dir", pose_dir,
+                "--device", args.device, "--seed", args.seed, "--sampling-steps", args.sampling_steps,
+                "--stage", "pose",
+            ],
+            [pose_dir / "refined_pose.sdf", pose_dir / "trajectory_features.npz", pose_dir / "pose_summary.json"],
         )
-        return results
+        pose_summary = read_json(pose_dir / "pose_summary.json")
+        if int(pose_summary.get("ligand_atoms", 0)) <= 0:
+            raise ValueError("Pose Evolution returned an invalid ligand atom count")
+        summary["stages"]["pose_evolution"].update({
+            "accepted_updates": pose_summary.get("accepted_updates"),
+            "stop_reason": pose_summary.get("stop_reason"),
+        })
+        summary["artifacts"]["refined_sdf"] = str(pose_dir / "refined_pose.sdf")
+        summary["artifacts"]["trajectory"] = str(pose_dir / "trajectory_features.npz")
+        write_json(summary_path, summary)
 
-    def batch_rtmscore_func(self, lig_list):
-        return batch_DTI_func(
-            self.rtmscore_model_pt,
-            lig_list,
-            self.protein_pdb_path,
-            self.device0,
-            batch_size=self.rtmscore_batch_size,
-            num_cores=self.num_cores,
-            log_file=self.rtmscore_log_file
-        )
-
-    def batch_docking_align_rtmscore_func(self, smiles_list):
-        if len(smiles_list) == 0:
-            return []
-        dock_rets = self.batch_docking_func(smiles_list)
-        mol2_files_list = Parallel(n_jobs=self.num_cores)(
-            delayed(process_pdbqts_to_mol2s)(ret) for ret in tqdm(dock_rets, desc="process pdbqt")
-        )
-        _mol2_batch, _index = flatten_list(mol2_files_list)
-        if len(_mol2_batch) == 0:
-            return [(None, None, None, smiles) for smiles in smiles_list]
-        _rtmscore_batch = self.batch_rtmscore_func(_mol2_batch)
-        rtmscores_list = fold_list(_rtmscore_batch, _index)
-
-        def _rank(smiles, mol2_files, rtmscores, dock_ret):
-            _tmp = [
-                (mol2_file, rtmscore, dock_ret['dir'], smiles)
-                for mol2_file, rtmscore in zip(mol2_files, rtmscores)
-                if rtmscore is not None
-            ]
-            if len(_tmp) > 0:
-                return max(_tmp, key=lambda x: x[1])
-            return (None, None, None, smiles)
-
-        return [
-            _rank(smiles, mol2_files, rtmscores, dock_ret)
-            for smiles, mol2_files, rtmscores, dock_ret in zip(smiles_list, mol2_files_list, rtmscores_list, dock_rets)
+        guidance_dir = output / "guidance"
+        guidance_args = [
+                "run_unimol_guidance.py", "--protein", paths["protein"], "--ligand", pose_dir / "refined_pose.sdf",
+                "--trajectory", pose_dir / "trajectory_features.npz", "--checkpoint", paths["unimol_checkpoint"],
+                "--dictionary-dir", paths["dictionary_dir"], "--source-dir", paths["unimol_source"],
+                "--device", args.device, "--seed", args.seed, "--output-dir", guidance_dir,
         ]
-
-    def batch_retrosynthesis(self, smiles_list, sites):
-        mols = [Chem.MolFromSmiles(smi) for smi in smiles_list]
-        return self.retro_module.batch_retrosynthesis(mols, sites)
-
-    def score_and_cache_smiles_batch(self, smiles_list):
-        ret = {}
-        uncached = []
-        for smi in smiles_list:
-            pose_info = self.qd[smi]
-            if pose_info is not None:
-                ret[smi] = pose_info
-                self.global_stats["num_success_pose_cache_hits"] += 1
-            else:
-                uncached.append(smi)
-        if len(uncached) > 0:
-            dti_infos = self.batch_docking_align_rtmscore_func(uncached)
-            for pose_path, rtmscore, dir_path, __smiles in dti_infos:
-                if pose_path is None:
-                    self.global_stats["num_failed_docks"] += 1
-                    continue
-                reference_pose_path = os.path.join(self.pose_dir, f"{self.pose_index}.mol2")
-                open(self.generated_mol_file_1, "a").writelines("{},{},{}\n".format(__smiles, rtmscore, reference_pose_path))
-                subprocess.run(f"mv {pose_path} {reference_pose_path} && rm {dir_path} -rf", shell=True, capture_output=True, text=True)
-                self.pose_index += 1
-                self.qd.append(__smiles, (rtmscore, reference_pose_path))
-                ret[__smiles] = (rtmscore, reference_pose_path)
-                self.global_stats["num_success_new_docks"] += 1
-        return ret
-
-    def select_references(self):
-        _random_ratio = max(1 - (self.current_epoch - 1) / self.warmup_epochs, 0.1)
-        n_random = min(int(_random_ratio * self.batch_size), int(self.batch_size))
-        random_references = self.references.sample(n_random)
-        n_prior = max(0, self.batch_size - n_random)
-        p_references = self.references.sample(self.batch_size * self.max_reference_factor)
-
-        if n_prior > 0:
-            _, _, __indexs_0 = self.pot_surrogate.estimate(
-                smiles_list=[_r['smiles'] for _r in p_references],
-                topk=n_prior // 2
-            )
-            _, _, __indexs_1 = self.aff_surrogate.estimate(
-                smiles_list=[_r['smiles'] for _r in p_references],
-                topk=n_prior - n_prior // 2
-            )
-            _ids = list(dict.fromkeys(__indexs_0 + __indexs_1))
-            prior_references = [copy.deepcopy(p_references[i]) for i in _ids[:n_prior]]
-            while len(prior_references) < n_prior:
-                prior_references.append(copy.deepcopy(random.choice(p_references)))
-        else:
-            prior_references = []
-
-        batch_references = random_references + prior_references
-        assert len(batch_references) == self.batch_size
-
-        dock_dti_batch, _index = [], []
-        for _i, _reference in enumerate(batch_references):
-            if _reference['pose path'] is None or _reference['rtmscore'] is None:
-                _index.append(_i)
-                dock_dti_batch.append(_reference['smiles'])
-
-        if len(dock_dti_batch) > 0:
-            dti_infos = self.batch_docking_align_rtmscore_func(dock_dti_batch)
-            for _i, dti_info in zip(_index, dti_infos):
-                pose_path, rtmscore, dir_path, __smiles = dti_info
-                if pose_path is None:
-                    continue
-                assert batch_references[_i]['smiles'] == __smiles
-                reference_pose_path = os.path.join(self.pose_dir, f"{batch_references[_i]['index']}_reference.mol2")
-                subprocess.run(f"mv {pose_path} {reference_pose_path} && rm {dir_path} -rf", shell=True, capture_output=True, text=True)
-                batch_references[_i]['pose path'] = reference_pose_path
-                batch_references[_i]['rtmscore'] = rtmscore
-                self.qd.append(batch_references[_i]['smiles'], (rtmscore, reference_pose_path))
-                open(self.generated_mol_file_1, "a").writelines("{},{},{}\n".format(batch_references[_i]['smiles'], rtmscore, reference_pose_path))
-
-        batch_references = [
-            _r for _r in batch_references
-            if _r['pose path'] is not None and _r['rtmscore'] is not None
-        ]
-
-        while len(batch_references) < self.batch_size:
-            extra = copy.deepcopy(random.choice(self.references.library))
-            if extra['pose path'] is not None and extra['rtmscore'] is not None:
-                batch_references.append(extra)
-            else:
-                dti_infos = self.batch_docking_align_rtmscore_func([extra['smiles']])
-                if len(dti_infos) > 0:
-                    pose_path, rtmscore, dir_path, __smiles = dti_infos[0]
-                    if pose_path is not None:
-                        reference_pose_path = os.path.join(self.pose_dir, f"{self.pose_index}_reference_fill.mol2")
-                        subprocess.run(f"mv {pose_path} {reference_pose_path} && rm {dir_path} -rf", shell=True, capture_output=True, text=True)
-                        self.pose_index += 1
-                        extra['pose path'] = reference_pose_path
-                        extra['rtmscore'] = rtmscore
-                        batch_references.append(extra)
-                        self.qd.append(extra['smiles'], (rtmscore, reference_pose_path))
-                        open(self.generated_mol_file_1, "a").writelines("{},{},{}\n".format(extra['smiles'], rtmscore, reference_pose_path))
-
-        for _r in batch_references:
-            _r['n visit'] += 1
-
-        return batch_references[:self.batch_size]
-
-    def start_evolution(self):
-        references = self.select_references()
-        _vector = []
-        for i in range(len(references)):
-            reference = references[i]
-            _bucket = []
-            for j in range(self.bucket_size):
-                _e = Evolution(reference)
-                _bucket.append(_e)
-            _vector.append(_bucket)
-        return _vector
-
-    def start_optimization_step(self, evolutions):
-        for _bucket in evolutions:
-            for _evolution in _bucket:
-                if len(_evolution) == 0:
-                    _step = OptimizationStep.init_from_reference(_evolution.reference)
-                else:
-                    _step = OptimizationStep.init_from_last_step(_evolution.last_step())
-                _evolution.ongoing_step = _step
-
-    def inference_diff_dock_for_conformation_diffusion(self, evolutions):
-        if not self.use_diffdock:
-            return
-        step_refs = []
-        smiles_batch = []
-        for _bucket in evolutions:
-            for _evolution in _bucket:
-                _step = _evolution.ongoing_step
-                if _step is None:
-                    continue
-                smiles = _step.source.get("smiles", None)
-                if smiles is None:
-                    continue
-                step_refs.append(_step)
-                smiles_batch.append(smiles)
-        if len(smiles_batch) == 0:
-            return
-        try:
-            diffdock_results = diffdock_inference(
-                smiles_list=smiles_batch,
-                protein_file=self.protein_pdb_path,
-                save_dir=self.tmp_path,
-                log_file=self.diffdock_log_file,
-                samples_per_complex=self.diffdock_samples_per_complex,
-                inference_steps=self.diffdock_inference_steps,
-            )
-        except TypeError:
-            diffdock_results = diffdock_inference(
-                smiles_batch,
-                self.protein_pdb_path,
-                self.tmp_path
-            )
-        except Exception as e:
-            logger.error(str(e))
-            return
-
-        if diffdock_results is None:
-            return
-
-        for _step, ret in zip(step_refs, diffdock_results):
-            _step.optimization["diffdock raw output"] = str(ret)
-            if isinstance(ret, dict):
-                for k in ["pose_path", "sdf_path", "mol2_path", "ligand_path"]:
-                    if k in ret and ret[k] is not None:
-                        _step.optimization["diffdock pose path"] = ret[k]
-                        break
-
-    def predict_the_sites_and_directions(self, evolutions):
-        _ongoing_steps = []
-        for _bucket in evolutions:
-            for _evolution in _bucket:
-                _ongoing_steps.append(_evolution.ongoing_step)
-
-        if self.random_site_and_direction:
-            for _step in _ongoing_steps:
-                mol = Chem.MolFromSmiles(_step.source['smiles'])
-                if mol is None or mol.GetNumAtoms() == 0:
-                    _step.optimization['site'] = [0]
-                    _step.optimization['direction'] = "REPLACEMENT"
-                else:
-                    _step.optimization['site'] = [random.randint(0, mol.GetNumAtoms() - 1)]
-                    _step.optimization['direction'] = random.choices(
-                        ["REPLACEMENT", "REMOVAL", "EXTENSION"],
-                        weights=[0.8, 0.1, 0.1],
-                        k=1
-                    )[0]
-        else:
-            for _step in _ongoing_steps:
-                mol = Chem.MolFromSmiles(_step.source['smiles'])
-                if mol is None or mol.GetNumAtoms() == 0:
-                    _step.optimization['site'] = [0]
-                    _step.optimization['direction'] = "REPLACEMENT"
-                    continue
-                cand_sites = list(range(mol.GetNumAtoms()))
-                random.shuffle(cand_sites)
-                _step.optimization['site'] = [cand_sites[0]]
-                _step.optimization['direction'] = "REPLACEMENT"
-
-    def batch_edit_syn_routes(self, syn_routes, sites, directions):
-        return self.retro_module.batch_edit_syn_route(syn_routes, sites, directions)
-
-    def execute_the_syn_route_edit(self, evolutions):
-        _ongoing_steps, _source_smiles, _sites, _directions = [], [], [], []
-        for _bucket in evolutions:
-            for _evolution in _bucket:
-                _ongoing_steps.append(_evolution.ongoing_step)
-                _source_smiles.append(_evolution.ongoing_step.source['smiles'])
-                _sites.append(_evolution.ongoing_step.optimization['site'])
-                _directions.append(_evolution.ongoing_step.optimization['direction'])
-
-        _source_syn_routes = self.batch_retrosynthesis(_source_smiles, _sites)
-
-        _src_syn_routes, _src_sites, _src_directions = [], [], []
-        for _ongoing_step, _source_syn_route in zip(_ongoing_steps, _source_syn_routes):
-            _ongoing_step.source['syn route'] = _source_syn_route
-            _src_syn_routes.append(_source_syn_route)
-            _src_sites.append(_ongoing_step.optimization['site'])
-            _src_directions.append(_ongoing_step.optimization['direction'])
-
-        tgt_syn_routes_list = self.retro_module.batch_edit_syn_route(
-            _src_syn_routes,
-            _src_sites,
-            _src_directions
+        if paths["guidance_checkpoint"] is not None:
+            guidance_args.extend(["--guidance-checkpoint", paths["guidance_checkpoint"]])
+        stage(
+            "modification_guidance", guidance_args,
+            [guidance_dir / "unimol_atom_features.npz", guidance_dir / "guidance_predictions.npz"],
         )
+        summary["artifacts"]["unimol_atom_features"] = str(guidance_dir / "unimol_atom_features.npz")
+        summary["artifacts"]["guidance_predictions"] = str(guidance_dir / "guidance_predictions.npz")
+        write_json(summary_path, summary)
 
-        for _ongoing_step, tgt_syn_routes in zip(_ongoing_steps, tgt_syn_routes_list):
-            if tgt_syn_routes is None:
-                _ongoing_step.optimization['edited syn routes'] = []
-            else:
-                _ongoing_step.optimization['edited syn routes'] = tgt_syn_routes
+        route_input = paths["route"]
+        if route_input.is_file():
+            route_input_dir = output / "route_input"
+            route_input_dir.mkdir(parents=True, exist_ok=True)
+            route_filename = "route_0000.json"
+            shutil.copyfile(route_input, route_input_dir / route_filename)
+        else:
+            route_input_dir = route_input
+            route_filename = selected_route.name
+        prepared_dir = output / "route_prepared"
+        stage(
+            "route_preparation",
+            [
+                "prepare_1a4m_route.py", "--route-dir", route_input_dir,
+                "--ligand-sdf", pose_dir / "refined_pose.sdf", "--original-sdf", paths["ligand"],
+                "--output", prepared_dir,
+            ],
+            [prepared_dir / route_filename, prepared_dir / "original_reference_xyz.npz", prepared_dir / "route_preparation_report.json"],
+        )
+        prepared_route = prepared_dir / route_filename
+        summary["artifacts"]["prepared_route"] = str(prepared_route)
+        write_json(summary_path, summary)
 
-    def select_tgt_syn_routes(self, tgt_syn_routes, beam_size=1):
-        if len(tgt_syn_routes) <= beam_size:
-            return tgt_syn_routes
-        _random_ratio = max(1 - (self.current_epoch - 1) / self.warmup_epochs, 0.1)
-        if np.random.uniform() < _random_ratio:
-            _smis = [getattr(_x, "processed_smiles", None) for _x in tgt_syn_routes]
-            _smis = [x for x in _smis if x is not None]
-            if len(_smis) == 0:
-                return random.sample(tgt_syn_routes, beam_size)
-            _, _, __indexs_0 = self.pot_surrogate.estimate(smiles_list=_smis, topk=max(beam_size // 2, 0))
-            _, _, __indexs_1 = self.aff_surrogate.estimate(smiles_list=_smis, topk=max(beam_size - beam_size // 2, 1))
-            selected_ids = list(dict.fromkeys(__indexs_0 + __indexs_1))
-            selected = []
-            for _i in selected_ids:
-                if _i < len(tgt_syn_routes):
-                    selected.append(tgt_syn_routes[_i])
-            if len(selected) == 0:
-                return random.sample(tgt_syn_routes, beam_size)
-            return selected[:beam_size]
-        return random.sample(tgt_syn_routes, beam_size)
+        edit_dir = output / "route_edit"
+        edit_args = [
+            "run_synthesis_route.py", "--ligand", pose_dir / "refined_pose.sdf",
+            "--original-sdf", paths["ligand"], "--trajectory", pose_dir / "trajectory_features.npz",
+            "--guidance", guidance_dir / "guidance_predictions.npz", "--route", prepared_route,
+            "--guidance-status", summary["guidance_status"],
+            "--scan", "--sample-actions", "--branch-pool-size", args.branch_pool_size,
+            "--max-branches", args.max_branches, "--max-sites", args.max_sites,
+            "--max-reaction-attempts", args.max_reaction_attempts,
+            "--min-product-atoms", args.min_product_atoms,
+            "--min-surviving-fraction", args.min_surviving_fraction,
+            "--seed", args.seed, "--output", edit_dir,
+        ]
+        if paths["branch_library"] is not None:
+            edit_args.extend(["--branch-library", paths["branch_library"]])
+        state_file = getattr(args, "state_file", None)
+        if state_file is not None:
+            edit_args.extend(["--state-file", state_file])
+        edit_stdout = stage("synthesis_route_editing", edit_args)
+        edit_report = last_json(edit_stdout)
+        summary["stages"]["synthesis_route_editing"].update({
+            "edit_status": edit_report.get("status"),
+            "operation": edit_report.get("operation"),
+            "product_smiles": edit_report.get("product_smiles"),
+        })
+        if edit_report.get("status") != "accepted":
+            summary["status"] = "rejected_no_valid_reaction"
+            write_json(summary_path, summary)
+            return summary
+        required_edit_files = ["edited_ligand_unaligned.sdf", "edited_route.json", "edit_metadata.json"]
+        if args.steps > 1:
+            required_edit_files.append("next_state.json")
+        for file in required_edit_files:
+            if not (edit_dir / file).is_file():
+                raise FileNotFoundError(edit_dir / file)
+        if not edit_report.get("route_validation_valid"):
+            raise ValueError("Synthesis route internal validation failed")
+        summary["artifacts"].update({
+            "edited_sdf": str(edit_dir / "edited_ligand_unaligned.sdf"),
+            "edited_route": str(edit_dir / "edited_route.json"),
+            "atom_state": str(edit_dir / "next_state.json") if (edit_dir / "next_state.json").is_file() else None,
+        })
+        write_json(summary_path, summary)
 
-    def transform_source_pose_towards_target_pose(self, evolutions):
-        dock_dti_batch = []
-        _tgt_syn_routes_map = {}
-        dock_dti_map = {}
+        alignment_dir = output / "alignment"
+        stage(
+            "pose_alignment",
+            [
+                "run_pose_alignment.py", "--source-sdf", pose_dir / "refined_pose.sdf",
+                "--original-sdf", paths["ligand"], "--edited-sdf", edit_dir / "edited_ligand_unaligned.sdf",
+                "--metadata", edit_dir / "edit_metadata.json", "--reference-xyz", prepared_dir / "original_reference_xyz.npz",
+                "--trajectory", pose_dir / "trajectory_features.npz", "--protein", paths["protein"],
+                "--seed", args.seed, "--maxiter", args.alignment_maxiter, "--output", alignment_dir,
+            ],
+            [alignment_dir / "aligned_ligand.sdf", alignment_dir / "alignment_report.json"],
+        )
+        alignment_report = read_json(alignment_dir / "alignment_report.json")
+        summary["stages"]["pose_alignment"].update({
+            "accepted": bool(alignment_report.get("accepted", False)),
+            "method": alignment_report.get("method"),
+            "torsion_optimization_runs": alignment_report.get("torsion_optimization_runs"),
+        })
+        if not alignment_report.get("accepted", False):
+            summary["status"] = "rejected_pose_alignment"
+            write_json(summary_path, summary)
+            return summary
+        summary["artifacts"]["aligned_sdf"] = str(alignment_dir / "aligned_ligand.sdf")
+        write_json(summary_path, summary)
 
-        for i, _bucket in enumerate(evolutions):
-            for j, _evolution in enumerate(_bucket):
-                tgt_syn_routes = [
-                    x for x in _evolution.ongoing_step.optimization['edited syn routes']
-                    if getattr(x, "processed_smiles", None) is not None
-                ]
-                for tgt_syn_route in tgt_syn_routes:
-                    open(self.generated_mol_file_0, "a").writelines("{}\n".format(tgt_syn_route.processed_smiles))
-                    self.global_stats["num_generated_smiles"] += 1
-                _tgt_syn_routes = self.select_tgt_syn_routes(tgt_syn_routes, beam_size=self.beam_size)
-                for _tgt_syn_route in _tgt_syn_routes:
-                    pose_info = self.qd[_tgt_syn_route.processed_smiles]
-                    if pose_info is None:
-                        dock_dti_batch.append(_tgt_syn_route.processed_smiles)
-                    else:
-                        dock_dti_map[_tgt_syn_route.processed_smiles] = pose_info
-                _tgt_syn_routes_map[(i, j)] = _tgt_syn_routes
-
-        if len(dock_dti_batch) > 0:
-            dti_infos = self.batch_docking_align_rtmscore_func(dock_dti_batch)
-            for dti_info in dti_infos:
-                pose_path, rtmscore, dir_path, __smiles = dti_info
-                if pose_path is None:
-                    continue
-                reference_pose_path = os.path.join(self.pose_dir, f"{self.pose_index}.mol2")
-                open(self.generated_mol_file_1, "a").writelines("{},{},{}\n".format(__smiles, rtmscore, reference_pose_path))
-                subprocess.run(f"mv {pose_path} {reference_pose_path} && rm {dir_path} -rf", shell=True, capture_output=True, text=True)
-                self.pose_index += 1
-                dock_dti_map[__smiles] = (rtmscore, reference_pose_path)
-                self.qd.append(__smiles, (rtmscore, reference_pose_path))
-
-        for i, _bucket in enumerate(evolutions):
-            for j, _evolution in enumerate(_bucket):
-                _tgt_syn_routes = _tgt_syn_routes_map[(i, j)]
-                _tgt_syn_routes = [x for x in _tgt_syn_routes if x.processed_smiles in dock_dti_map]
-                if len(_tgt_syn_routes) > 0:
-                    max_tgt_syn_route = max(_tgt_syn_routes, key=lambda x: dock_dti_map[x.processed_smiles][0])
-                    _score, _pose_path = dock_dti_map[max_tgt_syn_route.processed_smiles]
-                    _evolution.ongoing_step.optimization['selected syn routes'] = max_tgt_syn_route
-                    _evolution.ongoing_step.optimization['selected syn route score'] = _score
-                    _evolution.ongoing_step.target['smiles'] = max_tgt_syn_route.processed_smiles
-                    _evolution.ongoing_step.target['syn route'] = str(max_tgt_syn_route)
-                    _evolution.ongoing_step.target['pose path'] = _pose_path
-                    _evolution.ongoing_step.target['rtmscore'] = _score
-                    _evolution.append_step(_evolution.ongoing_step)
-                    _evolution.reset_buffer()
-                else:
-                    _evolution.ongoing_step.optimization['selected syn routes'] = None
-                    _evolution.ongoing_step.optimization['selected syn route score'] = None
-
-    def train_surrogate(self):
-        smis, scores = self.qd.to_train_data()
-        if len(smis) == 0:
-            return None
-        l0, l1 = self.aff_surrogate.train(smis, scores)
-        logger.info(f"Surrogate loss: {l0}, {l1}")
-        self.global_stats["num_surrogate_trains"] += 1
-        return l0, l1
-
-    def summarize_epoch(self, evolutions, epoch):
-        valid_scores = []
-        unique_smiles = set()
-        path_exists = 0
-        for _bucket in evolutions:
-            for _evolution in _bucket:
-                if len(_evolution) == 0:
-                    continue
-                _step = _evolution.last_step()
-                if _step is None:
-                    continue
-                smi = _step.target.get("smiles", None)
-                pose = _step.target.get("pose path", None)
-                score = _step.target.get("rtmscore", None)
-                if smi is not None:
-                    unique_smiles.add(smi)
-                if pose is not None and os.path.exists(pose):
-                    path_exists += 1
-                if score is not None:
-                    valid_scores.append(score)
-
-        summary = {
-            "epoch": epoch,
-            "num_unique_smiles": len(unique_smiles),
-            "num_valid_scores": len(valid_scores),
-            "num_valid_pose_paths": path_exists,
-            "best_score": max(valid_scores) if len(valid_scores) > 0 else None,
-            "mean_score": float(np.mean(valid_scores)) if len(valid_scores) > 0 else None,
-            "median_score": float(np.median(valid_scores)) if len(valid_scores) > 0 else None,
-            "queue_size": self.qd.length,
-        }
+        score_dir = output / "rtmscore"
+        score_path = score_dir / "scores.json"
+        stage(
+            "rtmscore",
+            [
+                "run_rtmscore.py", "--checkpoint", paths["rtmscore_checkpoint"],
+                "--protein", paths["protein"], "--reference-ligand", paths["pocket_reference_ligand"],
+                "--ligand", alignment_dir / "aligned_ligand.sdf", "--device", args.device,
+                "--output", score_path,
+            ],
+            [score_path],
+        )
+        scoring = read_json(score_path)
+        score = float(scoring["best_score"])
+        if not math.isfinite(score):
+            raise ValueError("RTMScore returned a non-finite score")
+        if Path(scoring["best_pose"]).resolve() != (alignment_dir / "aligned_ligand.sdf").resolve():
+            raise ValueError("RTMScore did not score the aligned ligand")
+        final_sdf = output / "final_ligand.sdf"
+        final_route = output / "final_route.json"
+        shutil.copyfile(alignment_dir / "aligned_ligand.sdf", final_sdf)
+        shutil.copyfile(edit_dir / "edited_route.json", final_route)
+        summary["status"] = "completed"
+        summary["rtmscore"] = score
+        summary["artifacts"].update({
+            "final_ligand": str(final_sdf),
+            "final_route": str(final_route),
+            "rtmscore_scores": str(score_path),
+        })
+        write_json(summary_path, summary)
         return summary
+    except Exception as error:
+        summary["status"] = "failed"
+        summary["failed_stage"] = current_stage
+        summary["error"] = f"{type(error).__name__}: {error}"
+        if current_stage is not None and current_stage in summary["stages"]:
+            summary["stages"][current_stage]["status"] = "failed"
+        write_json(summary_path, summary)
+        raise
 
-    def save_final_outputs(self):
-        self.qd.save_csv(os.path.join(self.report_dir, "queue_ranked.csv"))
-        dump_json(self.global_stats, os.path.join(self.report_dir, "global_stats.json"))
 
-    def inference(self):
-        while self.current_epoch < self.total_epochs:
-            t0 = time.time()
-            logger.info(f"Start epoch {self.current_epoch}")
-            evolutions = self.start_evolution()
 
-            for t in range(self.time_horizon):
-                logger.info(f"Epoch {self.current_epoch} Step {t}")
-                self.start_optimization_step(evolutions)
-                self.inference_diff_dock_for_conformation_diffusion(evolutions)
-                self.predict_the_sites_and_directions(evolutions)
-                self.execute_the_syn_route_edit(evolutions)
-                self.transform_source_pose_towards_target_pose(evolutions)
-                self.save_state(evolutions, self.current_epoch, t)
+def molecule_smiles(path):
+    from rdkit import Chem
 
-            if self.current_epoch % self.train_surrogate_every == 0:
-                self.train_surrogate()
+    supplier = Chem.SDMolSupplier(str(path), removeHs=False)
+    molecule = next((item for item in supplier if item is not None), None)
+    if molecule is None:
+        raise ValueError(f"Cannot read an RDKit molecule from {path}")
+    molecule = Chem.RemoveHs(molecule)
+    from synthesis.chemical_identity import canonical_smiles
+    return canonical_smiles(molecule)
 
-            epoch_summary = self.summarize_epoch(evolutions, self.current_epoch)
-            epoch_summary["elapsed_time_sec"] = time.time() - t0
-            self.global_stats["epochs"].append(epoch_summary)
-            self.export_epoch_report(self.current_epoch, evolutions)
-            self.save_state(evolutions, self.current_epoch)
 
-            logger.info(f"Epoch summary: {epoch_summary}")
-            self.current_epoch += 1
+def run_multistep_pipeline(args, project_root=None, runner=None):
+    if args.steps < 2:
+        raise ValueError("Multi-step inference requires --steps >= 2")
+    paths = resolve_paths(args, project_root)
+    inspection = inspect_inputs(args, paths)
+    if args.check_only:
+        report = {
+            "requirements": inspection,
+            "ready": all(item["exists"] for item in inspection.values()) and inspection["route"]["selected_file"] is not None,
+            "requested_steps": args.steps,
+        }
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return report
+    require_inputs(inspection)
+    output = paths["output"]
+    if output.exists() and any(output.iterdir()):
+        raise FileExistsError(f"Output directory is not empty: {output}. Select a new --output path")
+    output.mkdir(parents=True, exist_ok=True)
+    summary_path = output / "inference_summary.json"
+    summary = {
+        "status": "running",
+        "pipeline": "CoEDesign multi-step inference",
+        "requested_steps": args.steps,
+        "completed_steps": 0,
+        "selection_mode": "sample_extension_replacement_only",
+        "guidance_status": str(paths["guidance_checkpoint"]) if paths["guidance_checkpoint"] is not None else "random_initialization_not_trained",
+        "coordinates_taken_from_route": False,
+        "stereochemistry_considered": False,
+        "inputs": {name: str(paths[name]) for name in ("protein", "ligand", "route", "checkpoint_root")},
+        "pocket_reference_ligand": str(paths["pocket_reference_ligand"]),
+        "steps": [],
+        "artifacts": {},
+    }
+    write_json(summary_path, summary)
+    current_ligand = paths["ligand"]
+    current_route = paths["route"]
+    current_state = None
+    seen_smiles = {molecule_smiles(current_ligand)}
+    try:
+        for iteration in range(1, args.steps + 1):
+            step_output = output / f"step_{iteration:03d}"
+            step_args = copy.copy(args)
+            step_args.ligand = current_ligand
+            step_args.route = current_route
+            step_args.output = step_output
+            step_args.route_index = args.route_index if iteration == 1 else 0
+            step_args.seed = args.seed + iteration - 1
+            step_args.state_file = current_state
+            step_args.pocket_reference_ligand = paths["pocket_reference_ligand"]
+            entry = {
+                "iteration": iteration,
+                "input_ligand": str(current_ligand),
+                "input_route": str(current_route),
+                "state_file": str(current_state) if current_state is not None else None,
+                "output": str(step_output),
+                "status": "running",
+            }
+            summary["steps"].append(entry)
+            write_json(summary_path, summary)
+            step_result = run_pipeline(step_args, project_root, runner=runner)
+            entry["status"] = step_result["status"]
+            entry["summary_path"] = str(step_output / "inference_summary.json")
+            if step_result["status"] != "completed":
+                summary["status"] = "stopped_early"
+                summary["stop_reason"] = step_result["status"]
+                summary["stopped_at_step"] = iteration
+                break
+            final_ligand = Path(step_result["artifacts"]["final_ligand"])
+            final_route = Path(step_result["artifacts"]["final_route"])
+            next_state = step_output / "route_edit" / "next_state.json"
+            if not next_state.is_file():
+                raise FileNotFoundError(f"Step {iteration} did not save atom lineage state: {next_state}")
+            new_smiles = molecule_smiles(final_ligand)
+            if new_smiles in seen_smiles:
+                entry["status"] = "rejected_revisited_molecule"
+                summary["status"] = "stopped_early"
+                summary["stop_reason"] = "revisited_molecule"
+                summary["stopped_at_step"] = iteration
+                break
+            lineage = read_json(next_state)
+            if lineage.get("ligand_smiles") != new_smiles or lineage.get("iteration") != iteration:
+                raise ValueError(f"Step {iteration} atom lineage is inconsistent with aligned ligand")
+            entry.update({
+                "status": "completed",
+                "final_ligand": str(final_ligand),
+                "final_route": str(final_route),
+                "atom_state": str(next_state),
+                "smiles": new_smiles,
+                "rtmscore": step_result["rtmscore"],
+                "edit_operation": step_result["stages"]["synthesis_route_editing"].get("operation"),
+                "pose_alignment_method": step_result["stages"]["pose_alignment"].get("method"),
+            })
+            seen_smiles.add(new_smiles)
+            current_ligand = final_ligand
+            current_route = final_route
+            current_state = next_state
+            summary["completed_steps"] = iteration
+            summary["rtmscore"] = step_result["rtmscore"]
+            summary["artifacts"] = {
+                "final_ligand": str(output / "final_ligand.sdf"),
+                "final_route": str(output / "final_route.json"),
+                "final_atom_state": str(output / "final_atom_state.json"),
+                "last_step_summary": str(step_output / "inference_summary.json"),
+            }
+            shutil.copyfile(final_ligand, output / "final_ligand.sdf")
+            shutil.copyfile(final_route, output / "final_route.json")
+            shutil.copyfile(next_state, output / "final_atom_state.json")
+            write_json(summary_path, summary)
+        else:
+            summary["status"] = "completed"
+        write_json(summary_path, summary)
+        return summary
+    except Exception as error:
+        summary["status"] = "failed"
+        summary["failed_step"] = len(summary["steps"])
+        summary["error"] = f"{type(error).__name__}: {error}"
+        if summary["steps"]:
+            summary["steps"][-1]["status"] = "failed"
+        write_json(summary_path, summary)
+        raise
 
-        self.save_final_outputs()
+
+def main():
+    parser = argument_parser()
+    args = parser.parse_args()
+    result = run_multistep_pipeline(args) if args.steps > 1 else run_pipeline(args)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if result.get("status") not in {"completed", "running", "stopped_early"} and not args.check_only:
+        raise SystemExit(2)
+    if args.check_only and not result["ready"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
