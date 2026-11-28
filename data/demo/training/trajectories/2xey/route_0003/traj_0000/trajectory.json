@@ -1,0 +1,1461 @@
+{
+  "action_sequence": [
+    "DETACH",
+    "DETACH",
+    "ATTACH",
+    "ATTACH",
+    "SWAP"
+  ],
+  "coordinate_dtype": "float32",
+  "coordinate_encoding": "s0_full_plus_added_atom_deltas",
+  "coordinate_file": "coordinates.npz",
+  "schema_version": 3,
+  "source_coordinate_npz": "/data/coedesign/dataset_curation/data/processed/retrosynthesis/2xey/ligand_coords.npz",
+  "source_route": "/data/coedesign/dataset_curation/data/processed/retrosynthesis/2xey/route_0003.json",
+  "states": [
+    {
+      "activity": {},
+      "metadata": {},
+      "n_added_this_step": 0,
+      "n_atoms": 23,
+      "n_from_experiment": 23,
+      "n_inherited_from_previous": 0,
+      "next_traj_atom_id": 24,
+      "noise_level": 0.0,
+      "root_smiles": "c1ccc2c(-c3cnc4cnc(-c5cn[nH]c5)cn34)c[nH]c2c1",
+      "route_file": "routes/000.json",
+      "state_id": "S000",
+      "step_index": 0
+    },
+    {
+      "activity": {},
+      "metadata": {},
+      "n_added_this_step": 1,
+      "n_atoms": 15,
+      "n_from_experiment": 14,
+      "n_inherited_from_previous": 14,
+      "next_traj_atom_id": 25,
+      "noise_level": 0.2,
+      "root_smiles": "Clc1cnc2cnc(-c3cn[nH]c3)cn12",
+      "route_file": "routes/001.json",
+      "state_id": "S001",
+      "step_index": 1
+    },
+    {
+      "activity": {},
+      "metadata": {},
+      "n_added_this_step": 1,
+      "n_atoms": 11,
+      "n_from_experiment": 9,
+      "n_inherited_from_previous": 10,
+      "next_traj_atom_id": 26,
+      "noise_level": 0.4,
+      "root_smiles": "Clc1cnc2cnc(Br)cn12",
+      "route_file": "routes/002.json",
+      "state_id": "S002",
+      "step_index": 2
+    },
+    {
+      "activity": {},
+      "metadata": {},
+      "n_added_this_step": 2,
+      "n_atoms": 12,
+      "n_from_experiment": 9,
+      "n_inherited_from_previous": 10,
+      "next_traj_atom_id": 28,
+      "noise_level": 0.6,
+      "root_smiles": "Clc1cnc2cnc(CBr)cn12",
+      "route_file": "routes/003.json",
+      "state_id": "S003",
+      "step_index": 3
+    },
+    {
+      "activity": {},
+      "metadata": {},
+      "n_added_this_step": 2,
+      "n_atoms": 14,
+      "n_from_experiment": 9,
+      "n_inherited_from_previous": 12,
+      "next_traj_atom_id": 30,
+      "noise_level": 0.8,
+      "root_smiles": "Clc1cnc2c(CBr)nc(CBr)cn12",
+      "route_file": "routes/004.json",
+      "state_id": "S004",
+      "step_index": 4
+    },
+    {
+      "activity": {},
+      "metadata": {},
+      "n_added_this_step": 2,
+      "n_atoms": 14,
+      "n_from_experiment": 9,
+      "n_inherited_from_previous": 12,
+      "next_traj_atom_id": 32,
+      "noise_level": 1.0,
+      "root_smiles": "ClCc1nc(CBr)cn2c(Cl)cnc12",
+      "route_file": "routes/005.json",
+      "state_id": "S005",
+      "step_index": 5
+    }
+  ],
+  "storage_format": "compact_v3",
+  "trajectory_length": 5,
+  "transitions": [
+    {
+      "action": {
+        "added_branch": null,
+        "operation": "DETACH",
+        "operation_metadata": {
+          "activity_assumption": "activity_decreases_with_corruption_depth",
+          "branch_route_ink_map": {},
+          "branch_to_new_node_ids": {},
+          "corruption_policy": {
+            "abs_heavy_atom_delta": 8,
+            "changed_atom_fraction": 0.43478260869565216,
+            "child_heavy_atoms": 15,
+            "direction": "REMOVAL",
+            "heavy_atom_delta": -8,
+            "heavy_atom_ratio": 0.6521739130434783,
+            "n_added_lineages": 1,
+            "n_removed_lineages": 9,
+            "parent_heavy_atoms": 23,
+            "passes": true,
+            "ranking_cost": 1.2608528175884417,
+            "rejection_reason": null,
+            "smoothness_cost": 1.0798624667258205,
+            "tanimoto": 0.5306122448979592
+          },
+          "corruption_step_index": 0,
+          "inverse_attach_site_traj_atom_ids": [
+            6
+          ],
+          "inverse_attach_target_branch_uid": "BR_a37af4135fa82e9051bd8d39",
+          "inverse_attach_target_node_id": "MOL_2",
+          "inverse_attach_template": "Cl-[c;H0;+0:1].O-B(-O)-[c;H0;+0:2]>>[c;H0;+0:1]-[c;H0;+0:2]",
+          "inverse_parent_traj_to_orig": {
+            "1": 3,
+            "10": 13,
+            "11": 14,
+            "12": 17,
+            "13": 18,
+            "14": 19,
+            "15": 22,
+            "16": 21,
+            "17": 20,
+            "18": 16,
+            "19": 15,
+            "2": 2,
+            "20": 7,
+            "21": 6,
+            "22": 5,
+            "23": 4,
+            "3": 1,
+            "4": 0,
+            "5": 8,
+            "6": 9,
+            "7": 10,
+            "8": 11,
+            "9": 12
+          },
+          "inverse_restore_branch_route": {
+            "atom_map_info": {
+              "1": [
+                [
+                  "MOL_0",
+                  1
+                ]
+              ],
+              "2": [
+                [
+                  "MOL_0",
+                  2
+                ]
+              ],
+              "3": [
+                [
+                  "MOL_0",
+                  3
+                ]
+              ],
+              "4": [
+                [
+                  "MOL_0",
+                  4
+                ]
+              ],
+              "5": [
+                [
+                  "MOL_0",
+                  5
+                ]
+              ],
+              "6": [
+                [
+                  "MOL_0",
+                  6
+                ]
+              ],
+              "7": [
+                [
+                  "MOL_0",
+                  7
+                ]
+              ],
+              "8": [
+                [
+                  "MOL_0",
+                  8
+                ]
+              ],
+              "9": [
+                [
+                  "MOL_0",
+                  9
+                ]
+              ],
+              "10": [
+                [
+                  "MOL_0",
+                  10
+                ]
+              ],
+              "11": [
+                [
+                  "MOL_0",
+                  11
+                ]
+              ],
+              "12": [
+                [
+                  "MOL_0",
+                  12
+                ]
+              ]
+            },
+            "c2p": {
+              "MOL_0": null
+            },
+            "depth": 0,
+            "nodes": [
+              {
+                "index": 0,
+                "is_leaf": true,
+                "is_mol": true,
+                "is_root": true,
+                "is_rxn": false,
+                "mol_info": {
+                  "atom_props": {
+                    "1": {
+                      "MOL_INK": 1,
+                      "ROUTE_INK": 1
+                    },
+                    "10": {
+                      "MOL_INK": 10,
+                      "ORIG_ATOM_IDX": 2,
+                      "ROUTE_INK": 10,
+                      "TRAJ_ATOM_ID": 2
+                    },
+                    "11": {
+                      "MOL_INK": 11,
+                      "ORIG_ATOM_IDX": 1,
+                      "ROUTE_INK": 11,
+                      "TRAJ_ATOM_ID": 3
+                    },
+                    "12": {
+                      "MOL_INK": 12,
+                      "ORIG_ATOM_IDX": 0,
+                      "ROUTE_INK": 12,
+                      "TRAJ_ATOM_ID": 4
+                    },
+                    "2": {
+                      "MOL_INK": 2,
+                      "ROUTE_INK": 2
+                    },
+                    "3": {
+                      "MOL_INK": 3,
+                      "ROUTE_INK": 3
+                    },
+                    "4": {
+                      "MOL_INK": 4,
+                      "ORIG_ATOM_IDX": 8,
+                      "ROUTE_INK": 4,
+                      "TRAJ_ATOM_ID": 5
+                    },
+                    "5": {
+                      "MOL_INK": 5,
+                      "ORIG_ATOM_IDX": 7,
+                      "ROUTE_INK": 5,
+                      "TRAJ_ATOM_ID": 20
+                    },
+                    "6": {
+                      "MOL_INK": 6,
+                      "ORIG_ATOM_IDX": 6,
+                      "ROUTE_INK": 6,
+                      "TRAJ_ATOM_ID": 21
+                    },
+                    "7": {
+                      "MOL_INK": 7,
+                      "ORIG_ATOM_IDX": 5,
+                      "ROUTE_INK": 7,
+                      "TRAJ_ATOM_ID": 22
+                    },
+                    "8": {
+                      "MOL_INK": 8,
+                      "ORIG_ATOM_IDX": 4,
+                      "ROUTE_INK": 8,
+                      "TRAJ_ATOM_ID": 23
+                    },
+                    "9": {
+                      "MOL_INK": 9,
+                      "ORIG_ATOM_IDX": 3,
+                      "ROUTE_INK": 9,
+                      "TRAJ_ATOM_ID": 1
+                    }
+                  },
+                  "conformers": [],
+                  "mapped_smiles": "[OH:1][B:2]([OH:3])[c:4]1[cH:5][nH:6][c:7]2[cH:8][cH:9][cH:10][cH:11][c:12]12"
+                },
+                "smi": "OB(O)c1c[nH]c2ccccc12"
+              }
+            ],
+            "p2c": {
+              "MOL_0": []
+            },
+            "processed_smiles": "OB(O)c1c[nH]c2ccccc12",
+            "root_index": 0,
+            "schema_version": 2
+          },
+          "inverse_restore_branch_uid": "BR_3a80f8d817479df4a9031417",
+          "preferred_action": "REMOVAL",
+          "promoted_sibling_node_id": "MOL_5",
+          "removed_node_id": "MOL_6",
+          "removed_reaction_node_id": "RXN_4",
+          "replaced_product_node_id": "MOL_2",
+          "source_to_new_node_ids": {
+            "MOL_0": "MOL_0",
+            "MOL_3": "MOL_3",
+            "MOL_5": "MOL_2",
+            "RXN_1": "RXN_1"
+          }
+        },
+        "reaction_template": "Cl-[c;H0;+0:1].O-B(-O)-[c;H0;+0:2]>>[c;H0;+0:1]-[c;H0;+0:2]",
+        "removed_branch": {
+          "branch_uid": "BR_3a80f8d817479df4a9031417",
+          "root_smiles": "OB(O)c1c[nH]c2ccccc12",
+          "source_node_id": "MOL_6"
+        },
+        "route_edit_direction": "REMOVAL",
+        "selected_branch_uid": "BR_3a80f8d817479df4a9031417",
+        "site_route_inks_before": [
+          1
+        ],
+        "site_traj_atom_ids": [
+          1
+        ]
+      },
+      "atom_transition": {
+        "added_traj_atom_ids": [
+          24
+        ],
+        "child_route_ink_to_traj_atom_id": {
+          "10": 10,
+          "11": 11,
+          "12": 12,
+          "13": 13,
+          "14": 14,
+          "15": 15,
+          "16": 16,
+          "17": 17,
+          "18": 18,
+          "19": 19,
+          "28": 24,
+          "6": 6,
+          "7": 7,
+          "8": 8,
+          "9": 9
+        },
+        "parent_route_ink_to_traj_atom_id": {
+          "1": 1,
+          "10": 10,
+          "11": 11,
+          "12": 12,
+          "13": 13,
+          "14": 14,
+          "15": 15,
+          "16": 16,
+          "17": 17,
+          "18": 18,
+          "19": 19,
+          "2": 2,
+          "20": 20,
+          "21": 21,
+          "22": 22,
+          "23": 23,
+          "3": 3,
+          "4": 4,
+          "5": 5,
+          "6": 6,
+          "7": 7,
+          "8": 8,
+          "9": 9
+        },
+        "removed_traj_atom_ids": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          20,
+          21,
+          22,
+          23
+        ],
+        "surviving_traj_atom_ids": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ]
+      },
+      "child_state_id": "S001",
+      "geometry": {
+        "embedding_strategy": "fast_local_anchor_heavy_only",
+        "force_field": null,
+        "inherited_max_displacement": 0.0,
+        "inherited_rmsd": 0.0,
+        "max_added_bond_distance": 1.760010041096227,
+        "method": "fast_heavy_atom_fixed_scaffold",
+        "min_added_bond_distance": 1.760010041096227,
+        "min_added_nonbonded_distance": 2.7823837959758597,
+        "min_heavy_atom_distance": 1.2300605414680121,
+        "n_added": 1,
+        "n_anchor_atoms": 3,
+        "n_atoms": 15,
+        "n_inherited": 14,
+        "optimization_status": null
+      },
+      "inverse_action": {
+        "added_branch": {
+          "branch_uid": "BR_3a80f8d817479df4a9031417",
+          "root_smiles": "OB(O)c1c[nH]c2ccccc12",
+          "source_node_id": "MOL_6"
+        },
+        "exact_restore_state_id": "S000",
+        "metadata": {
+          "note": "Step 8A records the chemistry-level inverse. Exact execution currently uses parent-state restore; general chemical inverse execution is Step 8B."
+        },
+        "policy_executable": true,
+        "policy_operation": "ATTACH",
+        "reaction_template": "Cl-[c;H0;+0:1].O-B(-O)-[c;H0;+0:2]>>[c;H0;+0:1]-[c;H0;+0:2]",
+        "removed_branch": null,
+        "selected_branch_uid": "BR_3a80f8d817479df4a9031417",
+        "site_traj_atom_ids": [
+          6
+        ]
+      },
+      "metadata": {
+        "activity_assumption": "activity_decreases_with_corruption_depth",
+        "corruption_policy": {
+          "abs_heavy_atom_delta": 8,
+          "changed_atom_fraction": 0.43478260869565216,
+          "child_heavy_atoms": 15,
+          "direction": "REMOVAL",
+          "heavy_atom_delta": -8,
+          "heavy_atom_ratio": 0.6521739130434783,
+          "n_added_lineages": 1,
+          "n_removed_lineages": 9,
+          "parent_heavy_atoms": 23,
+          "passes": true,
+          "ranking_cost": 1.2608528175884417,
+          "rejection_reason": null,
+          "smoothness_cost": 1.0798624667258205,
+          "tanimoto": 0.5306122448979592
+        },
+        "fallback_used": false,
+        "preferred_action": "REMOVAL",
+        "selected_action": "REMOVAL"
+      },
+      "parent_state_id": "S000",
+      "score_after": null,
+      "score_before": null,
+      "score_delta": null,
+      "transition_id": "A000"
+    },
+    {
+      "action": {
+        "added_branch": null,
+        "operation": "DETACH",
+        "operation_metadata": {
+          "activity_assumption": "activity_decreases_with_corruption_depth",
+          "branch_route_ink_map": {},
+          "branch_to_new_node_ids": {},
+          "corruption_policy": {
+            "abs_heavy_atom_delta": 4,
+            "changed_atom_fraction": 0.4,
+            "child_heavy_atoms": 11,
+            "direction": "REMOVAL",
+            "heavy_atom_delta": -4,
+            "heavy_atom_ratio": 0.7333333333333333,
+            "n_added_lineages": 1,
+            "n_removed_lineages": 5,
+            "parent_heavy_atoms": 15,
+            "passes": true,
+            "ranking_cost": 1.0313104873542502,
+            "rejection_reason": null,
+            "smoothness_cost": 0.9176315789473685,
+            "tanimoto": 0.47368421052631576
+          },
+          "corruption_step_index": 1,
+          "inverse_attach_site_traj_atom_ids": [
+            12
+          ],
+          "inverse_attach_target_branch_uid": "BR_a37af4135fa82e9051bd8d39",
+          "inverse_attach_target_node_id": "MOL_0",
+          "inverse_attach_template": "Br-[c;H0;+0:2].O-B(-O)-[c;H0;+0:1]>>[c;H0;+0:1]-[c;H0;+0:2]",
+          "inverse_parent_traj_to_orig": {
+            "10": 13,
+            "11": 14,
+            "12": 17,
+            "13": 18,
+            "14": 19,
+            "15": 22,
+            "16": 21,
+            "17": 20,
+            "18": 16,
+            "19": 15,
+            "6": 9,
+            "7": 10,
+            "8": 11,
+            "9": 12
+          },
+          "inverse_restore_branch_route": {
+            "atom_map_info": {
+              "1": [
+                [
+                  "MOL_0",
+                  1
+                ]
+              ],
+              "2": [
+                [
+                  "MOL_0",
+                  2
+                ]
+              ],
+              "3": [
+                [
+                  "MOL_0",
+                  3
+                ]
+              ],
+              "4": [
+                [
+                  "MOL_0",
+                  4
+                ]
+              ],
+              "5": [
+                [
+                  "MOL_0",
+                  5
+                ]
+              ],
+              "6": [
+                [
+                  "MOL_0",
+                  6
+                ]
+              ],
+              "7": [
+                [
+                  "MOL_0",
+                  7
+                ]
+              ],
+              "8": [
+                [
+                  "MOL_0",
+                  8
+                ]
+              ]
+            },
+            "c2p": {
+              "MOL_0": null
+            },
+            "depth": 0,
+            "nodes": [
+              {
+                "index": 0,
+                "is_leaf": true,
+                "is_mol": true,
+                "is_root": true,
+                "is_rxn": false,
+                "mol_info": {
+                  "atom_props": {
+                    "1": {
+                      "MOL_INK": 1,
+                      "ROUTE_INK": 1
+                    },
+                    "2": {
+                      "MOL_INK": 2,
+                      "ROUTE_INK": 2
+                    },
+                    "3": {
+                      "MOL_INK": 3,
+                      "ROUTE_INK": 3
+                    },
+                    "4": {
+                      "MOL_INK": 4,
+                      "ORIG_ATOM_IDX": 18,
+                      "ROUTE_INK": 4,
+                      "TRAJ_ATOM_ID": 13
+                    },
+                    "5": {
+                      "MOL_INK": 5,
+                      "ORIG_ATOM_IDX": 19,
+                      "ROUTE_INK": 5,
+                      "TRAJ_ATOM_ID": 14
+                    },
+                    "6": {
+                      "MOL_INK": 6,
+                      "ORIG_ATOM_IDX": 22,
+                      "ROUTE_INK": 6,
+                      "TRAJ_ATOM_ID": 15
+                    },
+                    "7": {
+                      "MOL_INK": 7,
+                      "ORIG_ATOM_IDX": 21,
+                      "ROUTE_INK": 7,
+                      "TRAJ_ATOM_ID": 16
+                    },
+                    "8": {
+                      "MOL_INK": 8,
+                      "ORIG_ATOM_IDX": 20,
+                      "ROUTE_INK": 8,
+                      "TRAJ_ATOM_ID": 17
+                    }
+                  },
+                  "conformers": [],
+                  "mapped_smiles": "[OH:1][B:2]([OH:3])[c:4]1[cH:5][n:6][nH:7][cH:8]1"
+                },
+                "smi": "OB(O)c1cn[nH]c1"
+              }
+            ],
+            "p2c": {
+              "MOL_0": []
+            },
+            "processed_smiles": "OB(O)c1cn[nH]c1",
+            "root_index": 0,
+            "schema_version": 2
+          },
+          "inverse_restore_branch_uid": "BR_a544a1c031b95bbf6b28ccf6",
+          "preferred_action": "REPLACEMENT",
+          "promoted_sibling_node_id": "MOL_2",
+          "removed_node_id": "MOL_3",
+          "removed_reaction_node_id": "RXN_1",
+          "replaced_product_node_id": "MOL_0",
+          "source_to_new_node_ids": {
+            "MOL_2": "MOL_0"
+          }
+        },
+        "reaction_template": "Br-[c;H0;+0:2].O-B(-O)-[c;H0;+0:1]>>[c;H0;+0:1]-[c;H0;+0:2]",
+        "removed_branch": {
+          "branch_uid": "BR_a544a1c031b95bbf6b28ccf6",
+          "root_smiles": "OB(O)c1cn[nH]c1",
+          "source_node_id": "MOL_3"
+        },
+        "route_edit_direction": "REMOVAL",
+        "selected_branch_uid": "BR_a544a1c031b95bbf6b28ccf6",
+        "site_route_inks_before": [
+          13
+        ],
+        "site_traj_atom_ids": [
+          13
+        ]
+      },
+      "atom_transition": {
+        "added_traj_atom_ids": [
+          25
+        ],
+        "child_route_ink_to_traj_atom_id": {
+          "10": 10,
+          "11": 11,
+          "12": 12,
+          "18": 18,
+          "19": 19,
+          "24": 25,
+          "28": 24,
+          "6": 6,
+          "7": 7,
+          "8": 8,
+          "9": 9
+        },
+        "parent_route_ink_to_traj_atom_id": {
+          "10": 10,
+          "11": 11,
+          "12": 12,
+          "13": 13,
+          "14": 14,
+          "15": 15,
+          "16": 16,
+          "17": 17,
+          "18": 18,
+          "19": 19,
+          "28": 24,
+          "6": 6,
+          "7": 7,
+          "8": 8,
+          "9": 9
+        },
+        "removed_traj_atom_ids": [
+          13,
+          14,
+          15,
+          16,
+          17
+        ],
+        "surviving_traj_atom_ids": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          18,
+          19,
+          24
+        ]
+      },
+      "child_state_id": "S002",
+      "geometry": {
+        "embedding_strategy": "fast_local_anchor_heavy_only",
+        "force_field": null,
+        "inherited_max_displacement": 0.0,
+        "inherited_rmsd": 0.0,
+        "max_added_bond_distance": 1.905234925670289,
+        "method": "fast_heavy_atom_fixed_scaffold",
+        "min_added_bond_distance": 1.905234925670289,
+        "min_added_nonbonded_distance": 2.841672692009063,
+        "min_heavy_atom_distance": 1.3174682851525712,
+        "n_added": 1,
+        "n_anchor_atoms": 3,
+        "n_atoms": 11,
+        "n_inherited": 10,
+        "optimization_status": null
+      },
+      "inverse_action": {
+        "added_branch": {
+          "branch_uid": "BR_a544a1c031b95bbf6b28ccf6",
+          "root_smiles": "OB(O)c1cn[nH]c1",
+          "source_node_id": "MOL_3"
+        },
+        "exact_restore_state_id": "S001",
+        "metadata": {
+          "note": "Step 8A records the chemistry-level inverse. Exact execution currently uses parent-state restore; general chemical inverse execution is Step 8B."
+        },
+        "policy_executable": true,
+        "policy_operation": "ATTACH",
+        "reaction_template": "Br-[c;H0;+0:2].O-B(-O)-[c;H0;+0:1]>>[c;H0;+0:1]-[c;H0;+0:2]",
+        "removed_branch": null,
+        "selected_branch_uid": "BR_a544a1c031b95bbf6b28ccf6",
+        "site_traj_atom_ids": [
+          12
+        ]
+      },
+      "metadata": {
+        "activity_assumption": "activity_decreases_with_corruption_depth",
+        "corruption_policy": {
+          "abs_heavy_atom_delta": 4,
+          "changed_atom_fraction": 0.4,
+          "child_heavy_atoms": 11,
+          "direction": "REMOVAL",
+          "heavy_atom_delta": -4,
+          "heavy_atom_ratio": 0.7333333333333333,
+          "n_added_lineages": 1,
+          "n_removed_lineages": 5,
+          "parent_heavy_atoms": 15,
+          "passes": true,
+          "ranking_cost": 1.0313104873542502,
+          "rejection_reason": null,
+          "smoothness_cost": 0.9176315789473685,
+          "tanimoto": 0.47368421052631576
+        },
+        "fallback_used": true,
+        "preferred_action": "REPLACEMENT",
+        "selected_action": "REMOVAL"
+      },
+      "parent_state_id": "S001",
+      "score_after": null,
+      "score_before": null,
+      "score_delta": null,
+      "transition_id": "A001"
+    },
+    {
+      "action": {
+        "added_branch": {
+          "branch_uid": "BR_8a8cf727cc587135add7cf03",
+          "root_smiles": null,
+          "source_node_id": null
+        },
+        "operation": "ATTACH",
+        "operation_metadata": {
+          "activity_assumption": "activity_decreases_with_corruption_depth",
+          "branch_route_ink_map": {
+            "1": 29,
+            "2": 30,
+            "3": 31
+          },
+          "branch_to_new_node_ids": {
+            "MOL_0": "MOL_3"
+          },
+          "candidate_branch_occurrences": 11382,
+          "candidate_branch_reaction_steps": 0,
+          "candidate_branch_root_smiles": "BrCBr",
+          "candidate_source_reactant_slot": 1,
+          "candidate_template_frequency": 559,
+          "corruption_policy": {
+            "abs_heavy_atom_delta": 1,
+            "changed_atom_fraction": 0.2727272727272727,
+            "child_heavy_atoms": 12,
+            "direction": "EXTENSION",
+            "heavy_atom_delta": 1,
+            "heavy_atom_ratio": 1.0909090909090908,
+            "n_added_lineages": 2,
+            "n_removed_lineages": 1,
+            "parent_heavy_atoms": 11,
+            "passes": true,
+            "ranking_cost": 0.6270745729296692,
+            "rejection_reason": null,
+            "smoothness_cost": 0.5195454545454545,
+            "tanimoto": 0.59375
+          },
+          "corruption_step_index": 2,
+          "extension_broken_bond": [
+            [
+              12,
+              30
+            ],
+            [
+              12,
+              30
+            ]
+          ],
+          "extension_template": "Br-[CH2;+0:1].Br-[c;H0;+0:2]>>[CH2;+0:1]-[c;H0;+0:2]",
+          "inverse_detach_node_id": "MOL_3",
+          "inverse_parent_traj_to_orig": {
+            "10": 13,
+            "11": 14,
+            "12": 17,
+            "18": 16,
+            "19": 15,
+            "6": 9,
+            "7": 10,
+            "8": 11,
+            "9": 12
+          },
+          "preferred_action": "REPLACEMENT",
+          "source_to_new_node_ids": {
+            "MOL_0": "MOL_2"
+          }
+        },
+        "reaction_template": "Br-[CH2;+0:1].Br-[c;H0;+0:2]>>[CH2;+0:1]-[c;H0;+0:2]",
+        "removed_branch": null,
+        "route_edit_direction": "EXTENSION",
+        "selected_branch_uid": "BR_8a8cf727cc587135add7cf03",
+        "site_route_inks_before": [
+          12
+        ],
+        "site_traj_atom_ids": [
+          12
+        ]
+      },
+      "atom_transition": {
+        "added_traj_atom_ids": [
+          26,
+          27
+        ],
+        "child_route_ink_to_traj_atom_id": {
+          "10": 10,
+          "11": 11,
+          "12": 12,
+          "18": 18,
+          "19": 19,
+          "28": 24,
+          "30": 26,
+          "31": 27,
+          "6": 6,
+          "7": 7,
+          "8": 8,
+          "9": 9
+        },
+        "parent_route_ink_to_traj_atom_id": {
+          "10": 10,
+          "11": 11,
+          "12": 12,
+          "18": 18,
+          "19": 19,
+          "24": 25,
+          "28": 24,
+          "6": 6,
+          "7": 7,
+          "8": 8,
+          "9": 9
+        },
+        "removed_traj_atom_ids": [
+          25
+        ],
+        "surviving_traj_atom_ids": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          18,
+          19,
+          24
+        ]
+      },
+      "child_state_id": "S003",
+      "geometry": {
+        "embedding_strategy": "fast_local_anchor_heavy_only",
+        "force_field": null,
+        "inherited_max_displacement": 0.0,
+        "inherited_rmsd": 0.0,
+        "max_added_bond_distance": 1.9434582300472545,
+        "method": "fast_heavy_atom_fixed_scaffold",
+        "min_added_bond_distance": 1.4977335107489596,
+        "min_added_nonbonded_distance": 2.471904196006339,
+        "min_heavy_atom_distance": 1.3174682851525712,
+        "n_added": 2,
+        "n_anchor_atoms": 3,
+        "n_atoms": 12,
+        "n_inherited": 10,
+        "optimization_status": null
+      },
+      "inverse_action": {
+        "added_branch": null,
+        "exact_restore_state_id": "S002",
+        "metadata": {
+          "note": "Step 8A records the chemistry-level inverse. Exact execution currently uses parent-state restore; general chemical inverse execution is Step 8B."
+        },
+        "policy_executable": true,
+        "policy_operation": "DETACH",
+        "reaction_template": "Br-[CH2;+0:1].Br-[c;H0;+0:2]>>[CH2;+0:1]-[c;H0;+0:2]",
+        "removed_branch": {
+          "branch_uid": "BR_8a8cf727cc587135add7cf03",
+          "root_smiles": null,
+          "source_node_id": null
+        },
+        "selected_branch_uid": "BR_8a8cf727cc587135add7cf03",
+        "site_traj_atom_ids": [
+          26,
+          27
+        ]
+      },
+      "metadata": {
+        "activity_assumption": "activity_decreases_with_corruption_depth",
+        "corruption_policy": {
+          "abs_heavy_atom_delta": 1,
+          "changed_atom_fraction": 0.2727272727272727,
+          "child_heavy_atoms": 12,
+          "direction": "EXTENSION",
+          "heavy_atom_delta": 1,
+          "heavy_atom_ratio": 1.0909090909090908,
+          "n_added_lineages": 2,
+          "n_removed_lineages": 1,
+          "parent_heavy_atoms": 11,
+          "passes": true,
+          "ranking_cost": 0.6270745729296692,
+          "rejection_reason": null,
+          "smoothness_cost": 0.5195454545454545,
+          "tanimoto": 0.59375
+        },
+        "fallback_used": true,
+        "preferred_action": "REPLACEMENT",
+        "selected_action": "EXTENSION"
+      },
+      "parent_state_id": "S002",
+      "score_after": null,
+      "score_before": null,
+      "score_delta": null,
+      "transition_id": "A002"
+    },
+    {
+      "action": {
+        "added_branch": {
+          "branch_uid": "BR_8a8cf727cc587135add7cf03",
+          "root_smiles": null,
+          "source_node_id": null
+        },
+        "operation": "ATTACH",
+        "operation_metadata": {
+          "activity_assumption": "activity_decreases_with_corruption_depth",
+          "branch_route_ink_map": {
+            "1": 32,
+            "2": 33,
+            "3": 34
+          },
+          "branch_to_new_node_ids": {
+            "MOL_0": "MOL_6"
+          },
+          "candidate_branch_occurrences": 11382,
+          "candidate_branch_reaction_steps": 0,
+          "candidate_branch_root_smiles": "BrCBr",
+          "candidate_source_reactant_slot": 1,
+          "candidate_template_frequency": 186,
+          "corruption_policy": {
+            "abs_heavy_atom_delta": 2,
+            "changed_atom_fraction": 0.16666666666666666,
+            "child_heavy_atoms": 14,
+            "direction": "EXTENSION",
+            "heavy_atom_delta": 2,
+            "heavy_atom_ratio": 1.1666666666666667,
+            "n_added_lineages": 2,
+            "n_removed_lineages": 0,
+            "parent_heavy_atoms": 12,
+            "passes": true,
+            "ranking_cost": 0.6145155391152667,
+            "rejection_reason": null,
+            "smoothness_cost": 0.4839189189189188,
+            "tanimoto": 0.5405405405405406
+          },
+          "corruption_step_index": 3,
+          "extension_broken_bond": [
+            [
+              10,
+              33
+            ],
+            [
+              10,
+              33
+            ]
+          ],
+          "extension_template": "Br-[CH2;+0:1].[cH;+0:2]>>[CH2;+0:1]-[c;H0;+0:2]",
+          "inverse_detach_node_id": "MOL_6",
+          "inverse_parent_traj_to_orig": {
+            "10": 13,
+            "11": 14,
+            "12": 17,
+            "18": 16,
+            "19": 15,
+            "6": 9,
+            "7": 10,
+            "8": 11,
+            "9": 12
+          },
+          "preferred_action": "REMOVAL",
+          "source_to_new_node_ids": {
+            "MOL_0": "MOL_2",
+            "MOL_2": "MOL_4",
+            "MOL_3": "MOL_5",
+            "RXN_1": "RXN_3"
+          }
+        },
+        "reaction_template": "Br-[CH2;+0:1].[cH;+0:2]>>[CH2;+0:1]-[c;H0;+0:2]",
+        "removed_branch": null,
+        "route_edit_direction": "EXTENSION",
+        "selected_branch_uid": "BR_8a8cf727cc587135add7cf03",
+        "site_route_inks_before": [
+          10
+        ],
+        "site_traj_atom_ids": [
+          10
+        ]
+      },
+      "atom_transition": {
+        "added_traj_atom_ids": [
+          28,
+          29
+        ],
+        "child_route_ink_to_traj_atom_id": {
+          "10": 10,
+          "11": 11,
+          "12": 12,
+          "18": 18,
+          "19": 19,
+          "28": 24,
+          "30": 26,
+          "31": 27,
+          "33": 28,
+          "34": 29,
+          "6": 6,
+          "7": 7,
+          "8": 8,
+          "9": 9
+        },
+        "parent_route_ink_to_traj_atom_id": {
+          "10": 10,
+          "11": 11,
+          "12": 12,
+          "18": 18,
+          "19": 19,
+          "28": 24,
+          "30": 26,
+          "31": 27,
+          "6": 6,
+          "7": 7,
+          "8": 8,
+          "9": 9
+        },
+        "removed_traj_atom_ids": [],
+        "surviving_traj_atom_ids": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          18,
+          19,
+          24,
+          26,
+          27
+        ]
+      },
+      "child_state_id": "S004",
+      "geometry": {
+        "embedding_strategy": "fast_local_anchor_heavy_only",
+        "force_field": null,
+        "inherited_max_displacement": 0.0,
+        "inherited_rmsd": 0.0,
+        "max_added_bond_distance": 1.93547852127125,
+        "method": "fast_heavy_atom_fixed_scaffold",
+        "min_added_bond_distance": 1.501632148636069,
+        "min_added_nonbonded_distance": 2.412997036397189,
+        "min_heavy_atom_distance": 1.3174682851525712,
+        "n_added": 2,
+        "n_anchor_atoms": 3,
+        "n_atoms": 14,
+        "n_inherited": 12,
+        "optimization_status": null
+      },
+      "inverse_action": {
+        "added_branch": null,
+        "exact_restore_state_id": "S003",
+        "metadata": {
+          "note": "Step 8A records the chemistry-level inverse. Exact execution currently uses parent-state restore; general chemical inverse execution is Step 8B."
+        },
+        "policy_executable": true,
+        "policy_operation": "DETACH",
+        "reaction_template": "Br-[CH2;+0:1].[cH;+0:2]>>[CH2;+0:1]-[c;H0;+0:2]",
+        "removed_branch": {
+          "branch_uid": "BR_8a8cf727cc587135add7cf03",
+          "root_smiles": null,
+          "source_node_id": null
+        },
+        "selected_branch_uid": "BR_8a8cf727cc587135add7cf03",
+        "site_traj_atom_ids": [
+          28,
+          29
+        ]
+      },
+      "metadata": {
+        "activity_assumption": "activity_decreases_with_corruption_depth",
+        "corruption_policy": {
+          "abs_heavy_atom_delta": 2,
+          "changed_atom_fraction": 0.16666666666666666,
+          "child_heavy_atoms": 14,
+          "direction": "EXTENSION",
+          "heavy_atom_delta": 2,
+          "heavy_atom_ratio": 1.1666666666666667,
+          "n_added_lineages": 2,
+          "n_removed_lineages": 0,
+          "parent_heavy_atoms": 12,
+          "passes": true,
+          "ranking_cost": 0.6145155391152667,
+          "rejection_reason": null,
+          "smoothness_cost": 0.4839189189189188,
+          "tanimoto": 0.5405405405405406
+        },
+        "fallback_used": true,
+        "preferred_action": "REMOVAL",
+        "selected_action": "EXTENSION"
+      },
+      "parent_state_id": "S003",
+      "score_after": null,
+      "score_before": null,
+      "score_delta": null,
+      "transition_id": "A003"
+    },
+    {
+      "action": {
+        "added_branch": {
+          "branch_uid": "BR_b368a7e2c31f1ecb66a00a92",
+          "root_smiles": null,
+          "source_node_id": null
+        },
+        "operation": "SWAP",
+        "operation_metadata": {
+          "activity_assumption": "activity_decreases_with_corruption_depth",
+          "branch_route_ink_map": {
+            "1": 35,
+            "2": 36,
+            "3": 37
+          },
+          "branch_to_new_node_ids": {
+            "MOL_0": "MOL_6"
+          },
+          "candidate_branch_occurrences": 8961,
+          "candidate_branch_reaction_steps": 0,
+          "candidate_branch_root_smiles": "ClCBr",
+          "candidate_similarity": 0.42857142857142855,
+          "corruption_policy": {
+            "abs_heavy_atom_delta": 0,
+            "changed_atom_fraction": 0.2857142857142857,
+            "child_heavy_atoms": 14,
+            "direction": "REPLACEMENT",
+            "heavy_atom_delta": 0,
+            "heavy_atom_ratio": 1.0,
+            "n_added_lineages": 2,
+            "n_removed_lineages": 2,
+            "parent_heavy_atoms": 14,
+            "passes": true,
+            "ranking_cost": 0.6411993239495692,
+            "rejection_reason": null,
+            "smoothness_cost": 0.546344537815126,
+            "tanimoto": 0.8235294117647058
+          },
+          "corruption_step_index": 4,
+          "inverse_parent_traj_to_orig": {
+            "10": 13,
+            "11": 14,
+            "12": 17,
+            "18": 16,
+            "19": 15,
+            "6": 9,
+            "7": 10,
+            "8": 11,
+            "9": 12
+          },
+          "inverse_restore_branch_route": {
+            "atom_map_info": {
+              "1": [
+                [
+                  "MOL_0",
+                  1
+                ]
+              ],
+              "2": [
+                [
+                  "MOL_0",
+                  2
+                ]
+              ],
+              "3": [
+                [
+                  "MOL_0",
+                  3
+                ]
+              ]
+            },
+            "c2p": {
+              "MOL_0": null
+            },
+            "depth": 0,
+            "nodes": [
+              {
+                "index": 0,
+                "is_leaf": true,
+                "is_mol": true,
+                "is_root": true,
+                "is_rxn": false,
+                "mol_info": {
+                  "atom_props": {
+                    "1": {
+                      "MOL_INK": 1,
+                      "ROUTE_INK": 1
+                    },
+                    "2": {
+                      "MOL_INK": 2,
+                      "ROUTE_INK": 2,
+                      "TRAJ_ATOM_ID": 28
+                    },
+                    "3": {
+                      "MOL_INK": 3,
+                      "ROUTE_INK": 3,
+                      "TRAJ_ATOM_ID": 29
+                    }
+                  },
+                  "conformers": [],
+                  "mapped_smiles": "[Br:1][CH2:2][Br:3]"
+                },
+                "smi": "BrCBr"
+              }
+            ],
+            "p2c": {
+              "MOL_0": []
+            },
+            "processed_smiles": "BrCBr",
+            "root_index": 0,
+            "schema_version": 2
+          },
+          "inverse_restore_branch_uid": "BR_8a8cf727cc587135add7cf03",
+          "inverse_restore_traj_to_orig": {},
+          "inverse_swap_target_node_id": "MOL_6",
+          "preferred_action": "REPLACEMENT",
+          "replaced_leaf_node_id": "MOL_6",
+          "source_to_new_node_ids": {
+            "MOL_0": "MOL_0",
+            "MOL_2": "MOL_2",
+            "MOL_4": "MOL_4",
+            "MOL_5": "MOL_5",
+            "RXN_1": "RXN_1",
+            "RXN_3": "RXN_3"
+          }
+        },
+        "reaction_template": "Br-[CH2;+0:1].[cH;+0:2]>>[CH2;+0:1]-[c;H0;+0:2]",
+        "removed_branch": {
+          "branch_uid": "BR_8a8cf727cc587135add7cf03",
+          "root_smiles": "BrCBr",
+          "source_node_id": "MOL_6"
+        },
+        "route_edit_direction": "REPLACEMENT",
+        "selected_branch_uid": "BR_b368a7e2c31f1ecb66a00a92",
+        "site_route_inks_before": [
+          33
+        ],
+        "site_traj_atom_ids": [
+          28
+        ]
+      },
+      "atom_transition": {
+        "added_traj_atom_ids": [
+          30,
+          31
+        ],
+        "child_route_ink_to_traj_atom_id": {
+          "10": 10,
+          "11": 11,
+          "12": 12,
+          "18": 18,
+          "19": 19,
+          "28": 24,
+          "30": 26,
+          "31": 27,
+          "35": 31,
+          "36": 30,
+          "6": 6,
+          "7": 7,
+          "8": 8,
+          "9": 9
+        },
+        "parent_route_ink_to_traj_atom_id": {
+          "10": 10,
+          "11": 11,
+          "12": 12,
+          "18": 18,
+          "19": 19,
+          "28": 24,
+          "30": 26,
+          "31": 27,
+          "33": 28,
+          "34": 29,
+          "6": 6,
+          "7": 7,
+          "8": 8,
+          "9": 9
+        },
+        "removed_traj_atom_ids": [
+          28,
+          29
+        ],
+        "surviving_traj_atom_ids": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          18,
+          19,
+          24,
+          26,
+          27
+        ]
+      },
+      "child_state_id": "S005",
+      "geometry": {
+        "embedding_strategy": "fast_local_anchor_heavy_only",
+        "force_field": null,
+        "inherited_max_displacement": 0.0,
+        "inherited_rmsd": 0.0,
+        "max_added_bond_distance": 1.7833178143079818,
+        "method": "fast_heavy_atom_fixed_scaffold",
+        "min_added_bond_distance": 1.5044808302678536,
+        "min_added_nonbonded_distance": 2.4653724364077356,
+        "min_heavy_atom_distance": 1.3174682851525712,
+        "n_added": 2,
+        "n_anchor_atoms": 3,
+        "n_atoms": 14,
+        "n_inherited": 12,
+        "optimization_status": null
+      },
+      "inverse_action": {
+        "added_branch": {
+          "branch_uid": "BR_8a8cf727cc587135add7cf03",
+          "root_smiles": "BrCBr",
+          "source_node_id": "MOL_6"
+        },
+        "exact_restore_state_id": "S004",
+        "metadata": {
+          "note": "Step 8A records the chemistry-level inverse. Exact execution currently uses parent-state restore; general chemical inverse execution is Step 8B."
+        },
+        "policy_executable": true,
+        "policy_operation": "SWAP",
+        "reaction_template": "Br-[CH2;+0:1].[cH;+0:2]>>[CH2;+0:1]-[c;H0;+0:2]",
+        "removed_branch": {
+          "branch_uid": "BR_b368a7e2c31f1ecb66a00a92",
+          "root_smiles": null,
+          "source_node_id": null
+        },
+        "selected_branch_uid": "BR_8a8cf727cc587135add7cf03",
+        "site_traj_atom_ids": [
+          30,
+          31
+        ]
+      },
+      "metadata": {
+        "activity_assumption": "activity_decreases_with_corruption_depth",
+        "corruption_policy": {
+          "abs_heavy_atom_delta": 0,
+          "changed_atom_fraction": 0.2857142857142857,
+          "child_heavy_atoms": 14,
+          "direction": "REPLACEMENT",
+          "heavy_atom_delta": 0,
+          "heavy_atom_ratio": 1.0,
+          "n_added_lineages": 2,
+          "n_removed_lineages": 2,
+          "parent_heavy_atoms": 14,
+          "passes": true,
+          "ranking_cost": 0.6411993239495692,
+          "rejection_reason": null,
+          "smoothness_cost": 0.546344537815126,
+          "tanimoto": 0.8235294117647058
+        },
+        "fallback_used": false,
+        "preferred_action": "REPLACEMENT",
+        "selected_action": "REPLACEMENT"
+      },
+      "parent_state_id": "S004",
+      "score_after": null,
+      "score_before": null,
+      "score_delta": null,
+      "transition_id": "A004"
+    }
+  ]
+}

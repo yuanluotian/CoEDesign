@@ -1,0 +1,197 @@
+{
+  "schema_version": 2,
+  "nodes": [
+    {
+      "smi": "COc1cccc(C[NH3+])c1",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 0,
+      "is_leaf": true,
+      "is_root": true,
+      "mol_info": {
+        "mapped_smiles": "[CH3:1][O:2][c:3]1[cH:4][cH:5][cH:6][c:7]([CH2:8][NH3+:9])[cH:10]1",
+        "atom_props": {
+          "1": {
+            "ORIG_ATOM_IDX": 8,
+            "ROUTE_INK": 1,
+            "MOL_INK": 1
+          },
+          "2": {
+            "ORIG_ATOM_IDX": 1,
+            "ROUTE_INK": 2,
+            "MOL_INK": 2
+          },
+          "3": {
+            "ORIG_ATOM_IDX": 7,
+            "ROUTE_INK": 3,
+            "MOL_INK": 3
+          },
+          "4": {
+            "ORIG_ATOM_IDX": 6,
+            "ROUTE_INK": 4,
+            "MOL_INK": 4
+          },
+          "5": {
+            "ORIG_ATOM_IDX": 5,
+            "ROUTE_INK": 5,
+            "MOL_INK": 5
+          },
+          "6": {
+            "ORIG_ATOM_IDX": 4,
+            "ROUTE_INK": 6,
+            "MOL_INK": 6
+          },
+          "7": {
+            "ORIG_ATOM_IDX": 3,
+            "ROUTE_INK": 7,
+            "MOL_INK": 7
+          },
+          "8": {
+            "ORIG_ATOM_IDX": 2,
+            "ROUTE_INK": 8,
+            "MOL_INK": 8
+          },
+          "9": {
+            "ORIG_ATOM_IDX": 0,
+            "ROUTE_INK": 9,
+            "MOL_INK": 9
+          },
+          "10": {
+            "ORIG_ATOM_IDX": 9,
+            "ROUTE_INK": 10,
+            "MOL_INK": 10
+          }
+        },
+        "conformers": [
+          {
+            "id": 0,
+            "is_3d": true,
+            "positions": [
+              [
+                -2.65,
+                -18.177,
+                16.653
+              ],
+              [
+                -2.789,
+                -17.294,
+                15.54
+              ],
+              [
+                -2.27,
+                -16.027,
+                15.576
+              ],
+              [
+                -1.722,
+                -15.481,
+                14.416
+              ],
+              [
+                -1.19,
+                -14.193,
+                14.436
+              ],
+              [
+                -1.218,
+                -13.453,
+                15.612
+              ],
+              [
+                -1.769,
+                -13.995,
+                16.77
+              ],
+              [
+                -1.781,
+                -13.174,
+                18.039
+              ],
+              [
+                -2.981,
+                -13.417,
+                18.809
+              ],
+              [
+                -2.297,
+                -15.286,
+                16.753
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "root_index": 0,
+  "p2c": {
+    "MOL_0": []
+  },
+  "c2p": {
+    "MOL_0": null
+  },
+  "depth": 0,
+  "atom_map_info": {
+    "1": [
+      [
+        "MOL_0",
+        1
+      ]
+    ],
+    "2": [
+      [
+        "MOL_0",
+        2
+      ]
+    ],
+    "3": [
+      [
+        "MOL_0",
+        3
+      ]
+    ],
+    "4": [
+      [
+        "MOL_0",
+        4
+      ]
+    ],
+    "5": [
+      [
+        "MOL_0",
+        5
+      ]
+    ],
+    "6": [
+      [
+        "MOL_0",
+        6
+      ]
+    ],
+    "7": [
+      [
+        "MOL_0",
+        7
+      ]
+    ],
+    "8": [
+      [
+        "MOL_0",
+        8
+      ]
+    ],
+    "9": [
+      [
+        "MOL_0",
+        9
+      ]
+    ],
+    "10": [
+      [
+        "MOL_0",
+        10
+      ]
+    ]
+  },
+  "processed_smiles": "COc1cccc(C[NH3+])c1"
+}

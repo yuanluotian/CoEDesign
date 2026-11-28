@@ -1,0 +1,1292 @@
+{
+  "schema_version": 2,
+  "nodes": [
+    {
+      "smi": "C#CNc1nc2c(CBr)cc(C(=O)NCC(=O)[O-])cc2s1",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 0,
+      "is_leaf": false,
+      "is_root": true,
+      "mol_info": {
+        "mapped_smiles": "[CH2:1]([c:2]1[c:4]2[n:6][c:9]([NH:13][C:16]#[CH:18])[s:10][c:7]2[cH:11][c:8]([C:12](=[O:14])[NH:15][CH2:17][C:19](=[O:20])[O-:21])[cH:5]1)[Br:3]",
+        "atom_props": {
+          "1": {
+            "MOL_INK": 1,
+            "ROUTE_INK": 27,
+            "TRAJ_ATOM_ID": 20
+          },
+          "2": {
+            "MOL_INK": 2,
+            "ROUTE_INK": 5,
+            "TRAJ_ATOM_ID": 5,
+            "ORIG_ATOM_IDX": 13
+          },
+          "3": {
+            "MOL_INK": 3,
+            "ROUTE_INK": 28,
+            "TRAJ_ATOM_ID": 21
+          },
+          "4": {
+            "MOL_INK": 4,
+            "ROUTE_INK": 4,
+            "TRAJ_ATOM_ID": 4,
+            "ORIG_ATOM_IDX": 12
+          },
+          "5": {
+            "MOL_INK": 5,
+            "ROUTE_INK": 6,
+            "TRAJ_ATOM_ID": 6,
+            "ORIG_ATOM_IDX": 8
+          },
+          "6": {
+            "MOL_INK": 6,
+            "ROUTE_INK": 3,
+            "TRAJ_ATOM_ID": 3,
+            "ORIG_ATOM_IDX": 14
+          },
+          "7": {
+            "MOL_INK": 7,
+            "ROUTE_INK": 16,
+            "TRAJ_ATOM_ID": 16,
+            "ORIG_ATOM_IDX": 10
+          },
+          "8": {
+            "MOL_INK": 8,
+            "ROUTE_INK": 7,
+            "TRAJ_ATOM_ID": 7,
+            "ORIG_ATOM_IDX": 7
+          },
+          "9": {
+            "MOL_INK": 9,
+            "ROUTE_INK": 2,
+            "TRAJ_ATOM_ID": 2,
+            "ORIG_ATOM_IDX": 15
+          },
+          "10": {
+            "MOL_INK": 10,
+            "ROUTE_INK": 17,
+            "TRAJ_ATOM_ID": 17,
+            "ORIG_ATOM_IDX": 11
+          },
+          "11": {
+            "MOL_INK": 11,
+            "ROUTE_INK": 15,
+            "TRAJ_ATOM_ID": 15,
+            "ORIG_ATOM_IDX": 9
+          },
+          "12": {
+            "MOL_INK": 12,
+            "ROUTE_INK": 8,
+            "TRAJ_ATOM_ID": 8,
+            "ORIG_ATOM_IDX": 5
+          },
+          "13": {
+            "MOL_INK": 13,
+            "ROUTE_INK": 1,
+            "TRAJ_ATOM_ID": 1,
+            "ORIG_ATOM_IDX": 16
+          },
+          "14": {
+            "MOL_INK": 14,
+            "ROUTE_INK": 9,
+            "TRAJ_ATOM_ID": 9,
+            "ORIG_ATOM_IDX": 6
+          },
+          "15": {
+            "MOL_INK": 15,
+            "ROUTE_INK": 10,
+            "TRAJ_ATOM_ID": 10,
+            "ORIG_ATOM_IDX": 4
+          },
+          "16": {
+            "MOL_INK": 16,
+            "ROUTE_INK": 24,
+            "TRAJ_ATOM_ID": 18
+          },
+          "17": {
+            "MOL_INK": 17,
+            "ROUTE_INK": 11,
+            "TRAJ_ATOM_ID": 11,
+            "ORIG_ATOM_IDX": 3
+          },
+          "18": {
+            "MOL_INK": 18,
+            "ROUTE_INK": 23,
+            "TRAJ_ATOM_ID": 19
+          },
+          "19": {
+            "MOL_INK": 19,
+            "ROUTE_INK": 12,
+            "TRAJ_ATOM_ID": 12,
+            "ORIG_ATOM_IDX": 1
+          },
+          "20": {
+            "MOL_INK": 20,
+            "ROUTE_INK": 13,
+            "TRAJ_ATOM_ID": 13,
+            "ORIG_ATOM_IDX": 2
+          },
+          "21": {
+            "MOL_INK": 21,
+            "ROUTE_INK": 14,
+            "TRAJ_ATOM_ID": 14,
+            "ORIG_ATOM_IDX": 0
+          }
+        },
+        "conformers": []
+      }
+    },
+    {
+      "tpl": "Br-[CH2;+0:1].[cH;+0:2]>>[CH2;+0:1]-[c;H0;+0:2]",
+      "is_mol": false,
+      "is_rxn": true,
+      "index": 1,
+      "is_leaf": false,
+      "is_root": false,
+      "broken_bond": [
+        [
+          5,
+          27
+        ],
+        [
+          5,
+          27
+        ]
+      ]
+    },
+    {
+      "smi": "C#CNc1nc2ccc(C(=O)NCC(=O)[O-])cc2s1",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 2,
+      "is_leaf": false,
+      "is_root": false,
+      "mol_info": {
+        "mapped_smiles": "[C:1]([NH:2][c:4]1[n:5][c:7]2[c:8]([s:6]1)[cH:10][c:12]([C:13](=[O:14])[NH:15][CH2:16][C:17](=[O:18])[O-:19])[cH:11][cH:9]2)#[CH:3]",
+        "atom_props": {
+          "1": {
+            "MOL_INK": 1,
+            "ROUTE_INK": 24,
+            "TRAJ_ATOM_ID": 18
+          },
+          "2": {
+            "MOL_INK": 2,
+            "ROUTE_INK": 1,
+            "TRAJ_ATOM_ID": 1,
+            "ORIG_ATOM_IDX": 16
+          },
+          "3": {
+            "MOL_INK": 3,
+            "ROUTE_INK": 23,
+            "TRAJ_ATOM_ID": 19
+          },
+          "4": {
+            "MOL_INK": 4,
+            "ROUTE_INK": 2,
+            "TRAJ_ATOM_ID": 2,
+            "ORIG_ATOM_IDX": 15
+          },
+          "5": {
+            "MOL_INK": 5,
+            "ROUTE_INK": 3,
+            "TRAJ_ATOM_ID": 3,
+            "ORIG_ATOM_IDX": 14
+          },
+          "6": {
+            "MOL_INK": 6,
+            "ROUTE_INK": 17,
+            "TRAJ_ATOM_ID": 17,
+            "ORIG_ATOM_IDX": 11
+          },
+          "7": {
+            "MOL_INK": 7,
+            "ROUTE_INK": 4,
+            "TRAJ_ATOM_ID": 4,
+            "ORIG_ATOM_IDX": 12
+          },
+          "8": {
+            "MOL_INK": 8,
+            "ROUTE_INK": 16,
+            "TRAJ_ATOM_ID": 16,
+            "ORIG_ATOM_IDX": 10
+          },
+          "9": {
+            "MOL_INK": 9,
+            "ROUTE_INK": 5,
+            "TRAJ_ATOM_ID": 5,
+            "ORIG_ATOM_IDX": 13
+          },
+          "10": {
+            "MOL_INK": 10,
+            "ROUTE_INK": 15,
+            "TRAJ_ATOM_ID": 15,
+            "ORIG_ATOM_IDX": 9
+          },
+          "11": {
+            "MOL_INK": 11,
+            "ROUTE_INK": 6,
+            "TRAJ_ATOM_ID": 6,
+            "ORIG_ATOM_IDX": 8
+          },
+          "12": {
+            "MOL_INK": 12,
+            "ROUTE_INK": 7,
+            "TRAJ_ATOM_ID": 7,
+            "ORIG_ATOM_IDX": 7
+          },
+          "13": {
+            "MOL_INK": 13,
+            "ROUTE_INK": 8,
+            "TRAJ_ATOM_ID": 8,
+            "ORIG_ATOM_IDX": 5
+          },
+          "14": {
+            "MOL_INK": 14,
+            "ROUTE_INK": 9,
+            "TRAJ_ATOM_ID": 9,
+            "ORIG_ATOM_IDX": 6
+          },
+          "15": {
+            "MOL_INK": 15,
+            "ROUTE_INK": 10,
+            "TRAJ_ATOM_ID": 10,
+            "ORIG_ATOM_IDX": 4
+          },
+          "16": {
+            "MOL_INK": 16,
+            "ROUTE_INK": 11,
+            "TRAJ_ATOM_ID": 11,
+            "ORIG_ATOM_IDX": 3
+          },
+          "17": {
+            "MOL_INK": 17,
+            "ROUTE_INK": 12,
+            "TRAJ_ATOM_ID": 12,
+            "ORIG_ATOM_IDX": 1
+          },
+          "18": {
+            "MOL_INK": 18,
+            "ROUTE_INK": 13,
+            "TRAJ_ATOM_ID": 13,
+            "ORIG_ATOM_IDX": 2
+          },
+          "19": {
+            "MOL_INK": 19,
+            "ROUTE_INK": 14,
+            "TRAJ_ATOM_ID": 14,
+            "ORIG_ATOM_IDX": 0
+          }
+        },
+        "conformers": []
+      }
+    },
+    {
+      "tpl": "Cl-[C;H0;+0:1].[NH2;+0:2]>>[C;H0;+0:1]-[NH;+0:2]",
+      "is_mol": false,
+      "is_rxn": true,
+      "index": 3,
+      "is_leaf": false,
+      "is_root": false,
+      "broken_bond": [
+        [
+          1,
+          24
+        ],
+        [
+          1,
+          24
+        ]
+      ]
+    },
+    {
+      "smi": "Nc1nc2ccc(C(=O)NCC(=O)[O-])cc2s1",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 4,
+      "is_leaf": false,
+      "is_root": false,
+      "mol_info": {
+        "mapped_smiles": "[NH2:1][c:2]1[n:3][c:4]2[cH:5][cH:6][c:7]([C:8](=[O:9])[NH:10][CH2:11][C:12](=[O:13])[O-:14])[cH:15][c:16]2[s:17]1",
+        "atom_props": {
+          "1": {
+            "MOL_INK": 1,
+            "ROUTE_INK": 1,
+            "TRAJ_ATOM_ID": 1,
+            "ORIG_ATOM_IDX": 16
+          },
+          "2": {
+            "MOL_INK": 2,
+            "ROUTE_INK": 2,
+            "TRAJ_ATOM_ID": 2,
+            "ORIG_ATOM_IDX": 15
+          },
+          "3": {
+            "MOL_INK": 3,
+            "ROUTE_INK": 3,
+            "TRAJ_ATOM_ID": 3,
+            "ORIG_ATOM_IDX": 14
+          },
+          "4": {
+            "MOL_INK": 4,
+            "ROUTE_INK": 4,
+            "TRAJ_ATOM_ID": 4,
+            "ORIG_ATOM_IDX": 12
+          },
+          "5": {
+            "MOL_INK": 5,
+            "ROUTE_INK": 5,
+            "TRAJ_ATOM_ID": 5,
+            "ORIG_ATOM_IDX": 13
+          },
+          "6": {
+            "MOL_INK": 6,
+            "ROUTE_INK": 6,
+            "TRAJ_ATOM_ID": 6,
+            "ORIG_ATOM_IDX": 8
+          },
+          "7": {
+            "MOL_INK": 7,
+            "ROUTE_INK": 7,
+            "TRAJ_ATOM_ID": 7,
+            "ORIG_ATOM_IDX": 7
+          },
+          "8": {
+            "MOL_INK": 8,
+            "ROUTE_INK": 8,
+            "TRAJ_ATOM_ID": 8,
+            "ORIG_ATOM_IDX": 5
+          },
+          "9": {
+            "MOL_INK": 9,
+            "ROUTE_INK": 9,
+            "TRAJ_ATOM_ID": 9,
+            "ORIG_ATOM_IDX": 6
+          },
+          "10": {
+            "MOL_INK": 10,
+            "ROUTE_INK": 10,
+            "TRAJ_ATOM_ID": 10,
+            "ORIG_ATOM_IDX": 4
+          },
+          "11": {
+            "MOL_INK": 11,
+            "ROUTE_INK": 11,
+            "TRAJ_ATOM_ID": 11,
+            "ORIG_ATOM_IDX": 3
+          },
+          "12": {
+            "MOL_INK": 12,
+            "ROUTE_INK": 12,
+            "TRAJ_ATOM_ID": 12,
+            "ORIG_ATOM_IDX": 1
+          },
+          "13": {
+            "MOL_INK": 13,
+            "ROUTE_INK": 13,
+            "TRAJ_ATOM_ID": 13,
+            "ORIG_ATOM_IDX": 2
+          },
+          "14": {
+            "MOL_INK": 14,
+            "ROUTE_INK": 14,
+            "TRAJ_ATOM_ID": 14,
+            "ORIG_ATOM_IDX": 0
+          },
+          "15": {
+            "MOL_INK": 15,
+            "ROUTE_INK": 15,
+            "TRAJ_ATOM_ID": 15,
+            "ORIG_ATOM_IDX": 9
+          },
+          "16": {
+            "MOL_INK": 16,
+            "ROUTE_INK": 16,
+            "TRAJ_ATOM_ID": 16,
+            "ORIG_ATOM_IDX": 10
+          },
+          "17": {
+            "MOL_INK": 17,
+            "ROUTE_INK": 17,
+            "TRAJ_ATOM_ID": 17,
+            "ORIG_ATOM_IDX": 11
+          }
+        },
+        "conformers": []
+      }
+    },
+    {
+      "tpl": "C-C(=O)-O-[C;H0;+0:1].[NH2;+0:2]>>[C;H0;+0:1]-[NH;+0:2]",
+      "is_mol": false,
+      "is_rxn": true,
+      "index": 5,
+      "is_leaf": false,
+      "is_root": false,
+      "broken_bond": [
+        [
+          8,
+          10
+        ],
+        [
+          8,
+          10
+        ]
+      ]
+    },
+    {
+      "smi": "CC(=O)OC(=O)c1ccc2nc(N)sc2c1",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 6,
+      "is_leaf": false,
+      "is_root": false,
+      "mol_info": {
+        "mapped_smiles": "[CH3:1][C:2](=[O:3])[O:4][C:5](=[O:6])[c:7]1[cH:8][cH:9][c:10]2[n:11][c:12]([NH2:13])[s:14][c:15]2[cH:16]1",
+        "atom_props": {
+          "1": {
+            "ROUTE_INK": 18,
+            "MOL_INK": 1
+          },
+          "2": {
+            "ROUTE_INK": 19,
+            "MOL_INK": 2
+          },
+          "3": {
+            "ROUTE_INK": 20,
+            "MOL_INK": 3
+          },
+          "4": {
+            "ROUTE_INK": 21,
+            "MOL_INK": 4
+          },
+          "5": {
+            "ROUTE_INK": 8,
+            "MOL_INK": 5,
+            "TRAJ_ATOM_ID": 8,
+            "ORIG_ATOM_IDX": 5
+          },
+          "6": {
+            "ROUTE_INK": 9,
+            "MOL_INK": 6,
+            "TRAJ_ATOM_ID": 9,
+            "ORIG_ATOM_IDX": 6
+          },
+          "7": {
+            "ROUTE_INK": 7,
+            "MOL_INK": 7,
+            "TRAJ_ATOM_ID": 7,
+            "ORIG_ATOM_IDX": 7
+          },
+          "8": {
+            "ROUTE_INK": 6,
+            "MOL_INK": 8,
+            "TRAJ_ATOM_ID": 6,
+            "ORIG_ATOM_IDX": 8
+          },
+          "9": {
+            "ROUTE_INK": 5,
+            "MOL_INK": 9,
+            "TRAJ_ATOM_ID": 5,
+            "ORIG_ATOM_IDX": 13
+          },
+          "10": {
+            "ROUTE_INK": 4,
+            "MOL_INK": 10,
+            "TRAJ_ATOM_ID": 4,
+            "ORIG_ATOM_IDX": 12
+          },
+          "11": {
+            "ROUTE_INK": 3,
+            "MOL_INK": 11,
+            "TRAJ_ATOM_ID": 3,
+            "ORIG_ATOM_IDX": 14
+          },
+          "12": {
+            "ROUTE_INK": 2,
+            "MOL_INK": 12,
+            "TRAJ_ATOM_ID": 2,
+            "ORIG_ATOM_IDX": 15
+          },
+          "13": {
+            "ROUTE_INK": 1,
+            "MOL_INK": 13,
+            "TRAJ_ATOM_ID": 1,
+            "ORIG_ATOM_IDX": 16
+          },
+          "14": {
+            "ROUTE_INK": 17,
+            "MOL_INK": 14,
+            "TRAJ_ATOM_ID": 17,
+            "ORIG_ATOM_IDX": 11
+          },
+          "15": {
+            "ROUTE_INK": 16,
+            "MOL_INK": 15,
+            "TRAJ_ATOM_ID": 16,
+            "ORIG_ATOM_IDX": 10
+          },
+          "16": {
+            "ROUTE_INK": 15,
+            "MOL_INK": 16,
+            "TRAJ_ATOM_ID": 15,
+            "ORIG_ATOM_IDX": 9
+          }
+        },
+        "conformers": []
+      }
+    },
+    {
+      "tpl": "Br-[c;H0;+0:2].[CH;+0:1]>>[C;H0;+0:1]-[c;H0;+0:2]",
+      "is_mol": false,
+      "is_rxn": true,
+      "index": 7,
+      "is_leaf": false,
+      "is_root": false,
+      "broken_bond": [
+        [
+          8,
+          7
+        ],
+        [
+          8,
+          7
+        ]
+      ]
+    },
+    {
+      "smi": "CC(=O)OC=O",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 8,
+      "is_leaf": true,
+      "is_root": false,
+      "mol_info": {
+        "mapped_smiles": "[CH3:1][C:2](=[O:3])[O:4][CH:5]=[O:6]",
+        "atom_props": {
+          "1": {
+            "ROUTE_INK": 18,
+            "MOL_INK": 1
+          },
+          "2": {
+            "ROUTE_INK": 19,
+            "MOL_INK": 2
+          },
+          "3": {
+            "ROUTE_INK": 20,
+            "MOL_INK": 3
+          },
+          "4": {
+            "ROUTE_INK": 21,
+            "MOL_INK": 4
+          },
+          "5": {
+            "ROUTE_INK": 8,
+            "MOL_INK": 5,
+            "TRAJ_ATOM_ID": 8,
+            "ORIG_ATOM_IDX": 5
+          },
+          "6": {
+            "ROUTE_INK": 9,
+            "MOL_INK": 6,
+            "TRAJ_ATOM_ID": 9,
+            "ORIG_ATOM_IDX": 6
+          }
+        },
+        "conformers": []
+      }
+    },
+    {
+      "smi": "Nc1nc2ccc(Br)cc2s1",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 9,
+      "is_leaf": true,
+      "is_root": false,
+      "mol_info": {
+        "mapped_smiles": "[NH2:1][c:2]1[n:3][c:4]2[cH:5][cH:6][c:7]([Br:8])[cH:9][c:10]2[s:11]1",
+        "atom_props": {
+          "1": {
+            "ROUTE_INK": 1,
+            "MOL_INK": 1,
+            "TRAJ_ATOM_ID": 1,
+            "ORIG_ATOM_IDX": 16
+          },
+          "2": {
+            "ROUTE_INK": 2,
+            "MOL_INK": 2,
+            "TRAJ_ATOM_ID": 2,
+            "ORIG_ATOM_IDX": 15
+          },
+          "3": {
+            "ROUTE_INK": 3,
+            "MOL_INK": 3,
+            "TRAJ_ATOM_ID": 3,
+            "ORIG_ATOM_IDX": 14
+          },
+          "4": {
+            "ROUTE_INK": 4,
+            "MOL_INK": 4,
+            "TRAJ_ATOM_ID": 4,
+            "ORIG_ATOM_IDX": 12
+          },
+          "5": {
+            "ROUTE_INK": 5,
+            "MOL_INK": 5,
+            "TRAJ_ATOM_ID": 5,
+            "ORIG_ATOM_IDX": 13
+          },
+          "6": {
+            "ROUTE_INK": 6,
+            "MOL_INK": 6,
+            "TRAJ_ATOM_ID": 6,
+            "ORIG_ATOM_IDX": 8
+          },
+          "7": {
+            "ROUTE_INK": 7,
+            "MOL_INK": 7,
+            "TRAJ_ATOM_ID": 7,
+            "ORIG_ATOM_IDX": 7
+          },
+          "8": {
+            "ROUTE_INK": 22,
+            "MOL_INK": 8
+          },
+          "9": {
+            "ROUTE_INK": 15,
+            "MOL_INK": 9,
+            "TRAJ_ATOM_ID": 15,
+            "ORIG_ATOM_IDX": 9
+          },
+          "10": {
+            "ROUTE_INK": 16,
+            "MOL_INK": 10,
+            "TRAJ_ATOM_ID": 16,
+            "ORIG_ATOM_IDX": 10
+          },
+          "11": {
+            "ROUTE_INK": 17,
+            "MOL_INK": 11,
+            "TRAJ_ATOM_ID": 17,
+            "ORIG_ATOM_IDX": 11
+          }
+        },
+        "conformers": []
+      }
+    },
+    {
+      "smi": "NCC(=O)[O-]",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 10,
+      "is_leaf": true,
+      "is_root": false,
+      "mol_info": {
+        "mapped_smiles": "[NH2:1][CH2:2][C:3](=[O:4])[O-:5]",
+        "atom_props": {
+          "1": {
+            "ROUTE_INK": 10,
+            "MOL_INK": 1,
+            "TRAJ_ATOM_ID": 10,
+            "ORIG_ATOM_IDX": 4
+          },
+          "2": {
+            "ROUTE_INK": 11,
+            "MOL_INK": 2,
+            "TRAJ_ATOM_ID": 11,
+            "ORIG_ATOM_IDX": 3
+          },
+          "3": {
+            "ROUTE_INK": 12,
+            "MOL_INK": 3,
+            "TRAJ_ATOM_ID": 12,
+            "ORIG_ATOM_IDX": 1
+          },
+          "4": {
+            "ROUTE_INK": 13,
+            "MOL_INK": 4,
+            "TRAJ_ATOM_ID": 13,
+            "ORIG_ATOM_IDX": 2
+          },
+          "5": {
+            "ROUTE_INK": 14,
+            "MOL_INK": 5,
+            "TRAJ_ATOM_ID": 14,
+            "ORIG_ATOM_IDX": 0
+          }
+        },
+        "conformers": []
+      }
+    },
+    {
+      "smi": "C#CCl",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 11,
+      "is_leaf": true,
+      "is_root": false,
+      "mol_info": {
+        "mapped_smiles": "[CH:1]#[C:2][Cl:3]",
+        "atom_props": {
+          "1": {
+            "ROUTE_INK": 23,
+            "MOL_INK": 1,
+            "TRAJ_ATOM_ID": 19
+          },
+          "2": {
+            "ROUTE_INK": 24,
+            "MOL_INK": 2,
+            "TRAJ_ATOM_ID": 18
+          },
+          "3": {
+            "ROUTE_INK": 25,
+            "MOL_INK": 3
+          }
+        },
+        "conformers": []
+      }
+    },
+    {
+      "smi": "BrCBr",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 12,
+      "is_leaf": true,
+      "is_root": false,
+      "mol_info": {
+        "mapped_smiles": "[Br:1][CH2:2][Br:3]",
+        "atom_props": {
+          "1": {
+            "ROUTE_INK": 26,
+            "MOL_INK": 1
+          },
+          "2": {
+            "ROUTE_INK": 27,
+            "MOL_INK": 2,
+            "TRAJ_ATOM_ID": 20
+          },
+          "3": {
+            "ROUTE_INK": 28,
+            "MOL_INK": 3,
+            "TRAJ_ATOM_ID": 21
+          }
+        },
+        "conformers": []
+      }
+    }
+  ],
+  "root_index": 0,
+  "p2c": {
+    "MOL_0": [
+      "RXN_1"
+    ],
+    "RXN_1": [
+      "MOL_2",
+      "MOL_12"
+    ],
+    "MOL_2": [
+      "RXN_3"
+    ],
+    "RXN_3": [
+      "MOL_4",
+      "MOL_11"
+    ],
+    "MOL_4": [
+      "RXN_5"
+    ],
+    "RXN_5": [
+      "MOL_6",
+      "MOL_10"
+    ],
+    "MOL_6": [
+      "RXN_7"
+    ],
+    "RXN_7": [
+      "MOL_8",
+      "MOL_9"
+    ],
+    "MOL_8": [],
+    "MOL_9": [],
+    "MOL_10": [],
+    "MOL_11": [],
+    "MOL_12": []
+  },
+  "c2p": {
+    "MOL_0": null,
+    "RXN_1": "MOL_0",
+    "MOL_2": "RXN_1",
+    "RXN_3": "MOL_2",
+    "MOL_4": "RXN_3",
+    "RXN_5": "MOL_4",
+    "MOL_6": "RXN_5",
+    "RXN_7": "MOL_6",
+    "MOL_8": "RXN_7",
+    "MOL_9": "RXN_7",
+    "MOL_10": "RXN_5",
+    "MOL_11": "RXN_3",
+    "MOL_12": "RXN_1"
+  },
+  "depth": 8,
+  "atom_map_info": {
+    "27": [
+      [
+        "MOL_0",
+        1
+      ],
+      [
+        "MOL_12",
+        2
+      ]
+    ],
+    "5": [
+      [
+        "MOL_0",
+        2
+      ],
+      [
+        "MOL_2",
+        9
+      ],
+      [
+        "MOL_4",
+        5
+      ],
+      [
+        "MOL_6",
+        9
+      ],
+      [
+        "MOL_9",
+        5
+      ]
+    ],
+    "28": [
+      [
+        "MOL_0",
+        3
+      ],
+      [
+        "MOL_12",
+        3
+      ]
+    ],
+    "4": [
+      [
+        "MOL_0",
+        4
+      ],
+      [
+        "MOL_2",
+        7
+      ],
+      [
+        "MOL_4",
+        4
+      ],
+      [
+        "MOL_6",
+        10
+      ],
+      [
+        "MOL_9",
+        4
+      ]
+    ],
+    "6": [
+      [
+        "MOL_0",
+        5
+      ],
+      [
+        "MOL_2",
+        11
+      ],
+      [
+        "MOL_4",
+        6
+      ],
+      [
+        "MOL_6",
+        8
+      ],
+      [
+        "MOL_9",
+        6
+      ]
+    ],
+    "3": [
+      [
+        "MOL_0",
+        6
+      ],
+      [
+        "MOL_2",
+        5
+      ],
+      [
+        "MOL_4",
+        3
+      ],
+      [
+        "MOL_6",
+        11
+      ],
+      [
+        "MOL_9",
+        3
+      ]
+    ],
+    "16": [
+      [
+        "MOL_0",
+        7
+      ],
+      [
+        "MOL_2",
+        8
+      ],
+      [
+        "MOL_4",
+        16
+      ],
+      [
+        "MOL_6",
+        15
+      ],
+      [
+        "MOL_9",
+        10
+      ]
+    ],
+    "7": [
+      [
+        "MOL_0",
+        8
+      ],
+      [
+        "MOL_2",
+        12
+      ],
+      [
+        "MOL_4",
+        7
+      ],
+      [
+        "MOL_6",
+        7
+      ],
+      [
+        "MOL_9",
+        7
+      ]
+    ],
+    "2": [
+      [
+        "MOL_0",
+        9
+      ],
+      [
+        "MOL_2",
+        4
+      ],
+      [
+        "MOL_4",
+        2
+      ],
+      [
+        "MOL_6",
+        12
+      ],
+      [
+        "MOL_9",
+        2
+      ]
+    ],
+    "17": [
+      [
+        "MOL_0",
+        10
+      ],
+      [
+        "MOL_2",
+        6
+      ],
+      [
+        "MOL_4",
+        17
+      ],
+      [
+        "MOL_6",
+        14
+      ],
+      [
+        "MOL_9",
+        11
+      ]
+    ],
+    "15": [
+      [
+        "MOL_0",
+        11
+      ],
+      [
+        "MOL_2",
+        10
+      ],
+      [
+        "MOL_4",
+        15
+      ],
+      [
+        "MOL_6",
+        16
+      ],
+      [
+        "MOL_9",
+        9
+      ]
+    ],
+    "8": [
+      [
+        "MOL_0",
+        12
+      ],
+      [
+        "MOL_2",
+        13
+      ],
+      [
+        "MOL_4",
+        8
+      ],
+      [
+        "MOL_6",
+        5
+      ],
+      [
+        "MOL_8",
+        5
+      ]
+    ],
+    "1": [
+      [
+        "MOL_0",
+        13
+      ],
+      [
+        "MOL_2",
+        2
+      ],
+      [
+        "MOL_4",
+        1
+      ],
+      [
+        "MOL_6",
+        13
+      ],
+      [
+        "MOL_9",
+        1
+      ]
+    ],
+    "9": [
+      [
+        "MOL_0",
+        14
+      ],
+      [
+        "MOL_2",
+        14
+      ],
+      [
+        "MOL_4",
+        9
+      ],
+      [
+        "MOL_6",
+        6
+      ],
+      [
+        "MOL_8",
+        6
+      ]
+    ],
+    "10": [
+      [
+        "MOL_0",
+        15
+      ],
+      [
+        "MOL_2",
+        15
+      ],
+      [
+        "MOL_4",
+        10
+      ],
+      [
+        "MOL_10",
+        1
+      ]
+    ],
+    "24": [
+      [
+        "MOL_0",
+        16
+      ],
+      [
+        "MOL_2",
+        1
+      ],
+      [
+        "MOL_11",
+        2
+      ]
+    ],
+    "11": [
+      [
+        "MOL_0",
+        17
+      ],
+      [
+        "MOL_2",
+        16
+      ],
+      [
+        "MOL_4",
+        11
+      ],
+      [
+        "MOL_10",
+        2
+      ]
+    ],
+    "23": [
+      [
+        "MOL_0",
+        18
+      ],
+      [
+        "MOL_2",
+        3
+      ],
+      [
+        "MOL_11",
+        1
+      ]
+    ],
+    "12": [
+      [
+        "MOL_0",
+        19
+      ],
+      [
+        "MOL_2",
+        17
+      ],
+      [
+        "MOL_4",
+        12
+      ],
+      [
+        "MOL_10",
+        3
+      ]
+    ],
+    "13": [
+      [
+        "MOL_0",
+        20
+      ],
+      [
+        "MOL_2",
+        18
+      ],
+      [
+        "MOL_4",
+        13
+      ],
+      [
+        "MOL_10",
+        4
+      ]
+    ],
+    "14": [
+      [
+        "MOL_0",
+        21
+      ],
+      [
+        "MOL_2",
+        19
+      ],
+      [
+        "MOL_4",
+        14
+      ],
+      [
+        "MOL_10",
+        5
+      ]
+    ],
+    "18": [
+      [
+        "MOL_6",
+        1
+      ],
+      [
+        "MOL_8",
+        1
+      ]
+    ],
+    "19": [
+      [
+        "MOL_6",
+        2
+      ],
+      [
+        "MOL_8",
+        2
+      ]
+    ],
+    "20": [
+      [
+        "MOL_6",
+        3
+      ],
+      [
+        "MOL_8",
+        3
+      ]
+    ],
+    "21": [
+      [
+        "MOL_6",
+        4
+      ],
+      [
+        "MOL_8",
+        4
+      ]
+    ],
+    "22": [
+      [
+        "MOL_9",
+        8
+      ]
+    ],
+    "25": [
+      [
+        "MOL_11",
+        3
+      ]
+    ],
+    "26": [
+      [
+        "MOL_12",
+        1
+      ]
+    ]
+  },
+  "processed_smiles": "C#CNc1nc2c(CBr)cc(C(=O)NCC(=O)[O-])cc2s1"
+}

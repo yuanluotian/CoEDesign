@@ -1,0 +1,484 @@
+{
+  "nodes": [
+    {
+      "smi": "O=c1[nH]cnc2c1ncn2C1OC(CO)C(O)C1O",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 0,
+      "is_leaf": false,
+      "is_root": true,
+      "mol_info": {
+        "1": {
+          "ORIG_ATOM_IDX": 6,
+          "MOL_INK": 1,
+          "ROUTE_INK": 1,
+          "molAtomMapNumber": 1
+        },
+        "smi": "[O:1]=[c:2]1[nH:3][cH:4][n:5][c:6]2[c:7]1[n:8][cH:9][n:10]2[C@@H:11]1[O:12][C@H:13]([CH2:14][OH:15])[C@@H:16]([OH:17])[C@H:18]1[OH:19]",
+        "2": {
+          "ORIG_ATOM_IDX": 5,
+          "MOL_INK": 2,
+          "ROUTE_INK": 2,
+          "molAtomMapNumber": 2
+        },
+        "3": {
+          "ORIG_ATOM_IDX": 0,
+          "MOL_INK": 3,
+          "ROUTE_INK": 3,
+          "molAtomMapNumber": 3
+        },
+        "4": {
+          "ORIG_ATOM_IDX": 1,
+          "MOL_INK": 4,
+          "ROUTE_INK": 4,
+          "molAtomMapNumber": 4
+        },
+        "5": {
+          "ORIG_ATOM_IDX": 2,
+          "MOL_INK": 5,
+          "ROUTE_INK": 5,
+          "molAtomMapNumber": 5
+        },
+        "6": {
+          "ORIG_ATOM_IDX": 3,
+          "MOL_INK": 6,
+          "ROUTE_INK": 6,
+          "molAtomMapNumber": 6
+        },
+        "7": {
+          "ORIG_ATOM_IDX": 4,
+          "MOL_INK": 7,
+          "ROUTE_INK": 7,
+          "molAtomMapNumber": 7
+        },
+        "8": {
+          "ORIG_ATOM_IDX": 7,
+          "MOL_INK": 8,
+          "ROUTE_INK": 8,
+          "molAtomMapNumber": 8
+        },
+        "9": {
+          "ORIG_ATOM_IDX": 8,
+          "MOL_INK": 9,
+          "ROUTE_INK": 9,
+          "molAtomMapNumber": 9
+        },
+        "10": {
+          "ORIG_ATOM_IDX": 9,
+          "MOL_INK": 10,
+          "ROUTE_INK": 10,
+          "molAtomMapNumber": 10
+        },
+        "11": {
+          "ORIG_ATOM_IDX": 10,
+          "MOL_INK": 11,
+          "ROUTE_INK": 11,
+          "molAtomMapNumber": 11
+        },
+        "12": {
+          "ORIG_ATOM_IDX": 16,
+          "MOL_INK": 12,
+          "ROUTE_INK": 12,
+          "molAtomMapNumber": 12
+        },
+        "13": {
+          "ORIG_ATOM_IDX": 15,
+          "MOL_INK": 13,
+          "ROUTE_INK": 13,
+          "molAtomMapNumber": 13
+        },
+        "14": {
+          "ORIG_ATOM_IDX": 17,
+          "MOL_INK": 14,
+          "ROUTE_INK": 14,
+          "molAtomMapNumber": 14
+        },
+        "15": {
+          "ORIG_ATOM_IDX": 18,
+          "MOL_INK": 15,
+          "ROUTE_INK": 15,
+          "molAtomMapNumber": 15
+        },
+        "16": {
+          "ORIG_ATOM_IDX": 13,
+          "MOL_INK": 16,
+          "ROUTE_INK": 16,
+          "molAtomMapNumber": 16
+        },
+        "17": {
+          "ORIG_ATOM_IDX": 14,
+          "MOL_INK": 17,
+          "ROUTE_INK": 17,
+          "molAtomMapNumber": 17
+        },
+        "18": {
+          "ORIG_ATOM_IDX": 11,
+          "MOL_INK": 18,
+          "ROUTE_INK": 18,
+          "molAtomMapNumber": 18
+        },
+        "19": {
+          "ORIG_ATOM_IDX": 12,
+          "MOL_INK": 19,
+          "ROUTE_INK": 19,
+          "molAtomMapNumber": 19
+        }
+      }
+    },
+    {
+      "tpl": "O-[CH;+0:1].[nH;+0:2]>>[CH;+0:1]-[n;H0;+0:2]",
+      "is_mol": false,
+      "is_rxn": true,
+      "index": 1,
+      "broken_bond": [
+        [
+          10,
+          11
+        ],
+        [
+          10,
+          11
+        ]
+      ]
+    },
+    {
+      "smi": "O=c1[nH]cnc2[nH]cnc12",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 2,
+      "is_leaf": true,
+      "is_root": false,
+      "mol_info": {
+        "1": {
+          "ROUTE_INK": 1,
+          "MOL_INK": 1,
+          "molAtomMapNumber": 1
+        },
+        "smi": "[O:1]=[c:2]1[nH:3][cH:4][n:5][c:6]2[nH:7][cH:8][n:9][c:10]12",
+        "2": {
+          "ROUTE_INK": 2,
+          "MOL_INK": 2,
+          "molAtomMapNumber": 2
+        },
+        "3": {
+          "ROUTE_INK": 3,
+          "MOL_INK": 3,
+          "molAtomMapNumber": 3
+        },
+        "4": {
+          "ROUTE_INK": 4,
+          "MOL_INK": 4,
+          "molAtomMapNumber": 4
+        },
+        "5": {
+          "ROUTE_INK": 5,
+          "MOL_INK": 5,
+          "molAtomMapNumber": 5
+        },
+        "6": {
+          "ROUTE_INK": 6,
+          "MOL_INK": 6,
+          "molAtomMapNumber": 6
+        },
+        "7": {
+          "ROUTE_INK": 10,
+          "MOL_INK": 7,
+          "molAtomMapNumber": 7
+        },
+        "8": {
+          "ROUTE_INK": 9,
+          "MOL_INK": 8,
+          "molAtomMapNumber": 8
+        },
+        "9": {
+          "ROUTE_INK": 8,
+          "MOL_INK": 9,
+          "molAtomMapNumber": 9
+        },
+        "10": {
+          "ROUTE_INK": 7,
+          "MOL_INK": 10,
+          "molAtomMapNumber": 10
+        }
+      }
+    },
+    {
+      "smi": "OCC1OC(O)C(O)C1O",
+      "is_mol": true,
+      "is_rxn": false,
+      "index": 3,
+      "is_leaf": true,
+      "is_root": false,
+      "mol_info": {
+        "1": {
+          "ROUTE_INK": 15,
+          "MOL_INK": 1,
+          "molAtomMapNumber": 1
+        },
+        "smi": "[OH:1][CH2:2][CH:3]1[O:4][CH:5]([OH:6])[CH:7]([OH:8])[CH:9]1[OH:10]",
+        "2": {
+          "ROUTE_INK": 14,
+          "MOL_INK": 2,
+          "molAtomMapNumber": 2
+        },
+        "3": {
+          "ROUTE_INK": 13,
+          "MOL_INK": 3,
+          "molAtomMapNumber": 3
+        },
+        "4": {
+          "ROUTE_INK": 12,
+          "MOL_INK": 4,
+          "molAtomMapNumber": 4
+        },
+        "5": {
+          "ROUTE_INK": 11,
+          "MOL_INK": 5,
+          "molAtomMapNumber": 5
+        },
+        "6": {
+          "ROUTE_INK": 20,
+          "MOL_INK": 6,
+          "molAtomMapNumber": 6
+        },
+        "7": {
+          "ROUTE_INK": 18,
+          "MOL_INK": 7,
+          "molAtomMapNumber": 7
+        },
+        "8": {
+          "ROUTE_INK": 19,
+          "MOL_INK": 8,
+          "molAtomMapNumber": 8
+        },
+        "9": {
+          "ROUTE_INK": 16,
+          "MOL_INK": 9,
+          "molAtomMapNumber": 9
+        },
+        "10": {
+          "ROUTE_INK": 17,
+          "MOL_INK": 10,
+          "molAtomMapNumber": 10
+        }
+      }
+    }
+  ],
+  "root_index": 0,
+  "p2c": {
+    "MOL_0": [
+      "RXN_1"
+    ],
+    "RXN_1": [
+      "MOL_2",
+      "MOL_3"
+    ],
+    "MOL_2": [],
+    "MOL_3": []
+  },
+  "c2p": {
+    "MOL_0": null,
+    "RXN_1": "MOL_0",
+    "MOL_2": "RXN_1",
+    "MOL_3": "RXN_1"
+  },
+  "depth": 2,
+  "atom_map_info": {
+    "1": [
+      [
+        "MOL_0",
+        1
+      ],
+      [
+        "MOL_2",
+        1
+      ]
+    ],
+    "2": [
+      [
+        "MOL_0",
+        2
+      ],
+      [
+        "MOL_2",
+        2
+      ]
+    ],
+    "3": [
+      [
+        "MOL_0",
+        3
+      ],
+      [
+        "MOL_2",
+        3
+      ]
+    ],
+    "4": [
+      [
+        "MOL_0",
+        4
+      ],
+      [
+        "MOL_2",
+        4
+      ]
+    ],
+    "5": [
+      [
+        "MOL_0",
+        5
+      ],
+      [
+        "MOL_2",
+        5
+      ]
+    ],
+    "6": [
+      [
+        "MOL_0",
+        6
+      ],
+      [
+        "MOL_2",
+        6
+      ]
+    ],
+    "7": [
+      [
+        "MOL_0",
+        7
+      ],
+      [
+        "MOL_2",
+        10
+      ]
+    ],
+    "8": [
+      [
+        "MOL_0",
+        8
+      ],
+      [
+        "MOL_2",
+        9
+      ]
+    ],
+    "9": [
+      [
+        "MOL_0",
+        9
+      ],
+      [
+        "MOL_2",
+        8
+      ]
+    ],
+    "10": [
+      [
+        "MOL_0",
+        10
+      ],
+      [
+        "MOL_2",
+        7
+      ]
+    ],
+    "11": [
+      [
+        "MOL_0",
+        11
+      ],
+      [
+        "MOL_3",
+        5
+      ]
+    ],
+    "12": [
+      [
+        "MOL_0",
+        12
+      ],
+      [
+        "MOL_3",
+        4
+      ]
+    ],
+    "13": [
+      [
+        "MOL_0",
+        13
+      ],
+      [
+        "MOL_3",
+        3
+      ]
+    ],
+    "14": [
+      [
+        "MOL_0",
+        14
+      ],
+      [
+        "MOL_3",
+        2
+      ]
+    ],
+    "15": [
+      [
+        "MOL_0",
+        15
+      ],
+      [
+        "MOL_3",
+        1
+      ]
+    ],
+    "16": [
+      [
+        "MOL_0",
+        16
+      ],
+      [
+        "MOL_3",
+        9
+      ]
+    ],
+    "17": [
+      [
+        "MOL_0",
+        17
+      ],
+      [
+        "MOL_3",
+        10
+      ]
+    ],
+    "18": [
+      [
+        "MOL_0",
+        18
+      ],
+      [
+        "MOL_3",
+        7
+      ]
+    ],
+    "19": [
+      [
+        "MOL_0",
+        19
+      ],
+      [
+        "MOL_3",
+        8
+      ]
+    ],
+    "20": [
+      [
+        "MOL_3",
+        6
+      ]
+    ]
+  }
+}
