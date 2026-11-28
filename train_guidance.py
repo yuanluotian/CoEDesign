@@ -28,7 +28,7 @@ def compute_losses(predictions, batch, site_weight=1.0, operation_weight=1.0, fr
     per_atom_weight = torch.where(site_labels > 0.5, positive_weights[:, None], 1.0)
     site = ((raw_site * per_atom_weight * atom_mask).sum(dim=1) / (atom_mask.to(site_labels.dtype) * per_atom_weight).sum(dim=1).clamp_min(1)).mean()
     operation = F.cross_entropy(predictions["direction_logits"], batch["operation_target"])
-    valid = batch["fragment_valid"]
+    valid = batch["fragment_valid"] & (batch["operation_target"] != 0)
     fragment = F.mse_loss(predictions["fragment_vector"][valid], batch["fragment_target"][valid]) if bool(valid.any()) else predictions["fragment_vector"].sum() * 0
     total = site_weight * site + operation_weight * operation + fragment_weight * fragment
     return {"total": total, "site": site, "operation": operation, "fragment": fragment}
@@ -265,8 +265,8 @@ def group_safety(index_rows):
         previous = groups.setdefault(row["pdb_id"], row["split"])
         if previous != row["split"]:
             raise ValueError(f"PDB split leakage: {row['pdb_id']}")
-        if row["operation_target"] not in (1, 2):
-            raise ValueError("The online training index must contain only extension/replacement")
+        if row["operation_target"] not in (0, 1, 2):
+            raise ValueError("Invalid reverse modification action")
     return len(groups)
 
 

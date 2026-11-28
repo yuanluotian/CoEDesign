@@ -23,3 +23,13 @@ def validate_binding_pose(pose_alignment, *, receptor=None, ligand=None, scorer=
         "rtmscore": score,
         "reason": None if accepted else "Aligned pose is below the RTMScore threshold",
     }
+
+
+def evaluate_score_thresholds(score, reference_score, *, floor=10.0, max_drop=15.0):
+    if not np.isfinite([score, reference_score, floor, max_drop]).all() or max_drop < 0:
+        return {"accepted": False, "reason": "invalid_rtmscore"}
+    if score < floor:
+        return {"accepted": False, "reason": "below_rtmscore_floor"}
+    if reference_score - score > max_drop:
+        return {"accepted": False, "reason": "excessive_rtmscore_drop"}
+    return {"accepted": True, "reason": None}

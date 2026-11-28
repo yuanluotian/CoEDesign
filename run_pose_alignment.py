@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 from rdkit import Chem
 
-from pose.alignment import optimize_conformer
+from pose.alignment import generate_conformer, optimize_conformer
 from route_editing.structure_validation import validate_product_structure
 from synthesis.chemical_identity import canonical_smiles, without_stereochemistry
 
@@ -86,6 +86,12 @@ def run_alignment(args):
     source_in_original_frame = Chem.Mol(source)
     for index, point in enumerate(original_xyz):
         source_in_original_frame.GetConformer().SetAtomPosition(index, point)
+    fit_refined = getattr(args, "fit_refined_pose", False)
+    if fit_refined:
+        edited = generate_conformer(edited, seed=args.seed)
+        source_in_original_frame = source
+        original_xyz = np.asarray(source.GetConformer().GetPositions(), dtype=np.float64)
+        mapping_source = "refined_pose_reference"
     result = optimize_conformer(
         edited,
         source_in_original_frame,
@@ -98,6 +104,7 @@ def run_alignment(args):
         clash_weight=args.clash_weight,
         anchor_weight=args.anchor_weight,
         relax_geometry=not args.no_relax,
+        project_anchors=not fit_refined,
     )
     args.output.mkdir(parents=True, exist_ok=True)
     aligned_path = args.output / "aligned_ligand.sdf"
@@ -157,6 +164,7 @@ def main():
     parser.add_argument("--clash-weight", type=float, default=1.0)
     parser.add_argument("--anchor-weight", type=float, default=8.0)
     parser.add_argument("--no-relax", action="store_true")
+    parser.add_argument("--fit-refined-pose", action="store_true")
     args = parser.parse_args()
     if args.no_protein:
         args.protein = None

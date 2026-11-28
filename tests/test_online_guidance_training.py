@@ -147,8 +147,8 @@ class OnlineTests(unittest.TestCase):
         group_safety([self.row])
         with self.assertRaisesRegex(ValueError, "leakage"):
             group_safety([self.row, dict(self.row, split="val")])
-        with self.assertRaisesRegex(ValueError, "extension/replacement"):
-            group_safety([dict(self.row, operation_target=0)])
+        with self.assertRaisesRegex(ValueError, "Invalid reverse modification action"):
+            group_safety([dict(self.row, operation_target=3)])
 
 
 if __name__ == "__main__":

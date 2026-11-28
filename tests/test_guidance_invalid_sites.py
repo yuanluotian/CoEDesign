@@ -68,6 +68,22 @@ class InvalidSitePolicyTests(unittest.TestCase):
         }))
         (self.path / "coordinates.npz").write_bytes(b"test stub")
 
+    def test_variable_length_and_removal_target(self):
+        fixture = TrajectoryFixture()
+        fixture.length = 3
+        fixture.states = fixture.states[:4]
+        fixture.frames = fixture.frames[:4]
+        fixture.transitions = fixture.transitions[:3]
+        fixture.transitions[0].inverse_action.policy_operation = "REMOVAL"
+        manifest_path = self.path / "trajectory.json"
+        manifest = json.loads(manifest_path.read_text())
+        manifest.update(trajectory_length=3, states=[{}]*4, transitions=[{}]*3)
+        manifest_path.write_text(json.dumps(manifest))
+        records, stats = validate_trajectory(self.path, lambda _: fixture)
+        self.assertEqual(len(records), 3)
+        self.assertEqual(records[0]["operation_target"], 0)
+        self.assertIsNone(records[0]["branch_smiles"])
+
     def test_strict_mode_still_rejects_invalid_inverse_site(self):
         fixture = TrajectoryFixture()
         fixture.transitions[0].inverse_action.site_traj_atom_ids = [777]

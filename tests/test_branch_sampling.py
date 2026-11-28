@@ -57,6 +57,18 @@ class BranchSamplingTests(unittest.TestCase):
         self.assertEqual(report["total_eligible_rows"], 1)
         self.assertEqual(len([x for x in branches if x["operation"] == "replacement"]), 1)
 
+    def test_prediction_ranks_sampled_pool_before_truncation(self):
+        from rdkit.Chem import rdFingerprintGenerator
+        route = route_from_molecule(Chem.MolFromSmiles("N"))
+        (self.library / "branches" / "nitrogen.json").write_text(json.dumps(route.to_dict()))
+        with sqlite3.connect(self.db) as connection:
+            connection.execute("INSERT INTO selected_branches VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                               ("BR_nitrogen", "N", "branches/nitrogen.json", "saved", 1, 0, 1, 1))
+        fp = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048).GetFingerprint(Chem.MolFromSmiles("N"))
+        branches, report = sample_branch_library(self.library, route_from_molecule(self.mol), max_branches=1, fragment_vector=np.asarray(fp))
+        self.assertEqual(branches[0]["name"], "BR_nitrogen")
+        self.assertEqual(report["ranking"], "predicted_fingerprint_mse")
+
     def test_real_extension_with_library_and_real_template(self):
         source = route_from_molecule(self.mol)
         branches, report = sample_branch_library(self.library, source)

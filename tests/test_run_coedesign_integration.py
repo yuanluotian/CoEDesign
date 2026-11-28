@@ -51,6 +51,7 @@ class CoEDesignSingleStepIntegrationTests(unittest.TestCase):
             "--output", str(self.output),
             "--route-index", "1",
             "--device", "cpu",
+            "--guidance-checkpoint", str(self.checkpoints / "unimol_docking_v2_240517.pt"),
         ])
         self.calls = []
 
@@ -61,7 +62,7 @@ class CoEDesignSingleStepIntegrationTests(unittest.TestCase):
     def runner(self, stage, command, root, log_path):
         self.calls.append((stage, command))
         output = self.parameter(command, "--output") if "--output" in command else self.parameter(command, "--output-dir")
-        output.mkdir(parents=True, exist_ok=True) if stage != "rtmscore" else output.parent.mkdir(parents=True, exist_ok=True)
+        output.mkdir(parents=True, exist_ok=True) if not stage.startswith("rtmscore") else output.parent.mkdir(parents=True, exist_ok=True)
         if stage == "pose_evolution":
             (output / "refined_pose.sdf").write_text("refined")
             (output / "trajectory_features.npz").write_text("features")
@@ -81,12 +82,14 @@ class CoEDesignSingleStepIntegrationTests(unittest.TestCase):
             (output / "edited_route.json").write_text("route")
             (output / "edit_metadata.json").write_text("{}")
             return "[RDKit] warning\n" + json.dumps({"status": "accepted", "route_validation_valid": True, "operation": "removal", "product_smiles": "CCO"})
-        if stage == "pose_alignment":
+        if stage.startswith("pose_alignment"):
             (output / "aligned_ligand.sdf").write_text("aligned")
             (output / "alignment_report.json").write_text(json.dumps({"accepted": not getattr(self, "reject_alignment", False), "method": "anchored_rigid_alignment_no_torsions", "torsion_optimization_runs": 0}))
-        if stage == "rtmscore":
+        if stage.startswith("rtmscore"):
             pose = self.parameter(command, "--ligand")
-            output.write_text(json.dumps({"best_pose": str(pose), "best_score": 29.960247}))
+            reference = Path(command[command.index("--ligand") + 2])
+            score = getattr(self, "candidate_score", 29.960247)
+            output.write_text(json.dumps({"ranking": [{"path": str(pose), "score": score}, {"path": str(reference), "score": 30.0}]}))
         return "{}"
 
     def test_end_to_end_entry_wires_all_stages_and_saves_outputs(self):
@@ -105,8 +108,32 @@ class CoEDesignSingleStepIntegrationTests(unittest.TestCase):
         self.assertEqual(self.parameter(route_command, "--original-sdf"), self.ligand)
         self.assertEqual(self.parameter(self.calls[4][1], "--original-sdf"), self.ligand)
         self.assertEqual(self.parameter(self.calls[5][1], "--reference-ligand"), self.ligand)
-        self.assertEqual(result["guidance_status"], "random_initialization_not_trained")
+        self.assertEqual(result["guidance_status"], str(self.checkpoints / "unimol_docking_v2_240517.pt"))
+        self.assertNotIn("--sample-actions", route_command)
         self.assertEqual(read_status(self.output), "completed")
+
+    def test_rtmscore_absolute_and_relative_rejection(self):
+        self.candidate_score = 14.0
+        result = run_pipeline(self.args, self.project, runner=self.runner)
+        self.assertEqual(result["status"], "rejected_rtmscore")
+        self.assertEqual(len(result["alignment_attempts"]), 2)
+        self.assertEqual(result["alignment_attempts"][0]["reason"], "excessive_rtmscore_drop")
+        self.assertFalse((self.output / "final_ligand.sdf").exists())
+
+    def test_rtmscore_acceptance_retry(self):
+        def runner(stage, command, root, logfile):
+            self.candidate_score = 9.0 if stage == "rtmscore" else 20.0
+            return self.runner(stage, command, root, logfile)
+        result = run_pipeline(self.args, self.project, runner=runner)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["alignment_attempts"][0]["reason"], "below_rtmscore_floor")
+        self.assertTrue(result["alignment_attempts"][1]["accepted"])
+        self.assertEqual(result["rtmscore"], 20.0)
+
+    def test_guided_requires_checkpoint(self):
+        self.args.guidance_checkpoint = None
+        with self.assertRaisesRegex(ValueError, "requires --guidance-checkpoint"):
+            run_pipeline(self.args, self.project, runner=self.runner)
 
     def test_rejected_reaction_stops_before_alignment(self):
         self.reject_reaction = True
@@ -120,7 +147,7 @@ class CoEDesignSingleStepIntegrationTests(unittest.TestCase):
         self.reject_alignment = True
         result = run_pipeline(self.args, self.project, runner=self.runner)
         self.assertEqual(result["status"], "rejected_pose_alignment")
-        self.assertEqual(len(self.calls), 5)
+        self.assertEqual(len(self.calls), 6)
         self.assertFalse((self.output / "rtmscore").exists())
 
     def test_stage_exception_is_recorded(self):

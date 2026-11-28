@@ -57,7 +57,7 @@ def verify_trajectory(path, molecule, tolerance=0.02):
     return float(deviation.max())
 
 
-def write_unaligned_sdf(molecule, path, seed, source_molecule, reference_molecule, atom_mapping):
+def write_unaligned_sdf(molecule, path, seed, source_molecule, reference_molecule, atom_mapping, *, project_anchors=True):
     source_to_reference = unique_mapping(reference_molecule, source_molecule)
     mapped_atoms = [
         (int(target_index), int(source_to_reference[int(source_index)]))
@@ -81,8 +81,9 @@ def write_unaligned_sdf(molecule, path, seed, source_molecule, reference_molecul
                 continue
             rdMolAlign.AlignMol(target, reference_molecule, atomMap=mapped_atoms)
             conformer = target.GetConformer()
-            for target_index, reference_index in mapped_atoms:
-                conformer.SetAtomPosition(target_index, reference_xyz[reference_index])
+            if project_anchors:
+                for target_index, reference_index in mapped_atoms:
+                    conformer.SetAtomPosition(target_index, reference_xyz[reference_index])
             target = Chem.RemoveHs(target)
             Chem.RemoveStereochemistry(target)
             writer = Chem.SDWriter(str(candidate_path))
@@ -158,6 +159,7 @@ def run(args):
             pool_size=args.branch_pool_size,
             max_branches=args.max_branches,
             max_reaction_steps=args.max_branch_reaction_steps,
+            fragment_vector=None if args.sample_actions else guidance["fragment_vector"],
         )
     else:
         branch_library = json.loads(args.branch_library.read_text(encoding="utf-8"))
@@ -180,9 +182,10 @@ def run(args):
     if args.scan or args.sample_actions:
         constraints["max_sites"] = args.max_sites
         constraints["max_branches"] = args.max_branches
+    if args.scan or args.sample_actions:
+        constraints["max_reaction_attempts"] = args.max_reaction_attempts
     if args.sample_actions:
         constraints["allowed_operations"] = ("extension", "replacement")
-        constraints["max_reaction_attempts"] = args.max_reaction_attempts
     editing = edit_reaction_route(
         state,
         guidance,
@@ -214,7 +217,7 @@ def run(args):
         route_path.write_text(json.dumps(editing["synthesis_route"], indent=2), encoding="utf-8")
         sdf_path = write_unaligned_sdf(
             editing["ligand"]["mol"], args.output / "edited_ligand_unaligned.sdf",
-            args.seed, ligand, original_molecule, editing["atom_mapping"],
+            args.seed, ligand, ligand, editing["atom_mapping"], project_anchors=False,
         )
         metadata = {key: value for key, value in editing.items() if key not in {"ligand", "synthesis_route"}}
         summary.update({
@@ -229,9 +232,9 @@ def run(args):
             "edited_route_path": str(route_path),
             "unaligned_product_sdf": sdf_path,
             "binding_pose_aligned": False,
-            "coordinate_reference": str(coordinate_source),
-            "surviving_atom_coordinates_preserved": bool(sdf_path is not None),
-            "preserved_reference_atom_count": len(editing["atom_mapping"]) if sdf_path is not None else 0,
+            "coordinate_reference": str(args.ligand),
+            "surviving_atom_coordinates_preserved": False,
+            "preserved_reference_atom_count": 0,
         })
         (args.output / "edit_metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
         next_state_path = args.output / "next_state.json"

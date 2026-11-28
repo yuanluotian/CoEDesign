@@ -163,7 +163,7 @@ class GuidanceOnlineDataset(Dataset):
             arrays["valid_step_mask"] = np.asarray(trajectory["valid_step_mask"], dtype=bool).copy()
         if any(not np.isfinite(value).all() for value in [representations, *arrays.values()]):
             raise ValueError("Non-finite features from online extractors")
-        fp, present = fingerprint(row.get("branch_smiles"))
+        fp, present = fingerprint(row.get("branch_smiles") if row["operation_target"] != 0 else None)
         return {
             "pdb_id": row["pdb_id"],
             "atom_features": representations[0],

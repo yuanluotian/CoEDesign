@@ -110,7 +110,7 @@ def validate_trajectory(
     path,
     loader,
     direction="reverse",
-    allowed_operations=(1, 2),
+    allowed_operations=(0, 1, 2),
     invalid_site_policy="raise",
     invalid_records=None,
 ):
@@ -128,16 +128,15 @@ def validate_trajectory(
     coordinate_file = manifest.get("coordinate_file")
     if coordinate_file != "coordinates.npz" or not (path / coordinate_file).is_file():
         raise ValueError(f"Missing or unexpected compact_v3 coordinate file: {path}")
-    if len(manifest.get("states", ())) != 6 or len(manifest.get("transitions", ())) != 5:
+    length = int(manifest.get("trajectory_length", -1))
+    if length < 1 or len(manifest.get("states", ())) != length + 1 or len(manifest.get("transitions", ())) != length:
         raise ValueError(f"Invalid compact_v3 manifest states/transitions: {path}")
-    if int(manifest.get("trajectory_length", -1)) != 5:
-        raise ValueError(f"Trajectory length is not five: {path}")
     loaded = loader(str(path))
-    if loaded.length != 5 or len(loaded.states) != 6 or len(loaded.frames) != 6 or len(loaded.transitions) != 5:
+    if loaded.length != length or len(loaded.states) != length + 1 or len(loaded.frames) != length + 1 or len(loaded.transitions) != length:
         raise ValueError(f"Inconsistent state/transition counts: {path}")
     molecules = []
     state_ids = []
-    for i in range(6):
+    for i in range(length + 1):
         mol, ids, _ = _validate_frame(loaded.frames[i], loaded.states[i], i)
         molecules.append(mol)
         state_ids.append(set(ids.tolist()))
@@ -225,7 +224,7 @@ def validate_trajectory(
             continue
         frame_ids = np.asarray(chosen_frame.traj_atom_id, dtype=np.int64)
         target = np.isin(frame_ids, chosen_ids).astype(np.float32)
-        branch_smiles = resolve_branch_smiles(action)
+        branch_smiles = resolve_branch_smiles(action) if operation != 0 else None
         counts["fragment_labeled" if branch_smiles else "fragment_unlabeled"] += 1
         records.append({
             "pdb_id": pdb_id,

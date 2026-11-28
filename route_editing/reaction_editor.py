@@ -260,6 +260,7 @@ def edit_reaction_route(state, modification_guidance, *, constraints=None, mode=
     fragment_vector = np.asarray(modification_guidance["fragment_vector"], dtype=float).reshape(-1)
     source_root_mol = route.get_root_mol()
     max_attempts = int(constraints.get("max_reaction_attempts", 0))
+    total_attempts = 0
     max_per_operation = max(1, max_attempts // max(len(ordered_directions), 1)) if max_attempts else 0
     for direction_rank, direction_index in enumerate(ordered_directions):
         operation = DIRECTIONS[direction_index]
@@ -272,13 +273,14 @@ def edit_reaction_route(state, modification_guidance, *, constraints=None, mode=
         if operation != "removal" and not eligible:
             continue
         for site_rank, source_index in enumerate(sites):
-            if max_per_operation and attempts >= max_per_operation:
+            if (max_attempts and total_attempts >= max_attempts) or (max_per_operation and attempts >= max_per_operation):
                 break
             route_index = route_to_source.index(source_index)
             for entry in eligible if operation != "removal" else [None]:
-                if max_per_operation and attempts >= max_per_operation:
+                if (max_attempts and total_attempts >= max_attempts) or (max_per_operation and attempts >= max_per_operation):
                     break
                 attempts += 1
+                total_attempts += 1
                 try:
                     if operation == "removal":
                         results = apply_removal(route, [route_index], max_products_per_reaction=8, max_variants_per_node=16)

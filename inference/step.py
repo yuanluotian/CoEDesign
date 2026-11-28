@@ -154,7 +154,7 @@ class Step:
             mode=self.module_modes["pose_alignment"],
             seed=seed + 3,
             source_molecule=(state["ligand"].get("mol") if isinstance(state["ligand"], dict) else state["ligand"]),
-            reference_pose_xyz=state["pose_xyz"],
+            reference_pose_xyz=pose_evolution["pose_xyz"],
             receptor=state.get("receptor"),
         )
         if not pose_alignment["accepted"]:

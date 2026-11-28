@@ -206,6 +206,7 @@ def optimize_conformer(
     clash_weight=1.0,
     anchor_weight=8.0,
     relax_geometry=True,
+    project_anchors=True,
 ):
     from rdkit import Chem
     from rdkit.Chem import rdMolTransforms
@@ -287,17 +288,19 @@ def optimize_conformer(
         raise RuntimeError("No pose candidate could be aligned")
     _, best_xyz, preliminary_rmsd, _, _, de_converged = best
     best_xyz = np.asarray(best_xyz, dtype=np.float64)
-    best_xyz[target_indices] = anchor_xyz
+    if project_anchors:
+        best_xyz[target_indices] = anchor_xyz
     aligned = _set_positions(molecule, best_xyz)
     relaxed = False
-    if movable_indices and relax_geometry:
+    if movable_indices and relax_geometry and project_anchors:
         aligned, relaxed = _relax_with_fixed_anchors(aligned, target_indices.tolist())
     final_xyz = np.asarray(aligned.GetConformer().GetPositions(), dtype=np.float64)
-    final_xyz[target_indices] = anchor_xyz
+    if project_anchors:
+        final_xyz[target_indices] = anchor_xyz
     aligned = _set_positions(aligned, final_xyz)
     final_clash = _steric_penalty(final_xyz, aligned, movable_indices, pocket)
     distances = np.linalg.norm(final_xyz[target_indices] - anchor_xyz, axis=-1)
-    if not np.isfinite(final_xyz).all() or float(distances.max()) > 1e-5:
+    if not np.isfinite(final_xyz).all() or (project_anchors and float(distances.max()) > 1e-5):
         raise RuntimeError("Aligned coordinates do not preserve the reference anchor atoms")
     return {
         "accepted": True,
@@ -320,7 +323,8 @@ def optimize_conformer(
         "atom_mapping": [(int(first), int(second)) for first, second in pairs],
         "validation_status": "pending",
         "method": "torsion_differential_evolution" if torsions else "anchored_rigid_alignment_no_torsions",
-        "reference_coordinates_preserved": True,
+        "reference_coordinates_preserved": bool(float(distances.max()) <= 1e-5),
+        "anchor_projection": project_anchors,
         "candidate_count": len(candidates),
         "embedding_errors": errors,
     }
@@ -363,6 +367,7 @@ def _align_with_de(
         popsize=popsize,
         maxiter=maxiter,
         max_attempts=max_attempts,
+        project_anchors=False,
     )
 
 

@@ -21,6 +21,11 @@ def argument_parser():
     parser.add_argument("--checkpoint-root", type=Path, default=DEFAULT_CHECKPOINT_ROOT)
     parser.add_argument("--unimol-checkpoint", type=Path)
     parser.add_argument("--guidance-checkpoint", type=Path)
+    parser.add_argument("--selection-mode", choices=("guided", "random"), default="guided")
+    parser.add_argument("--rtmscore-floor", type=float, default=10.0)
+    parser.add_argument("--rtmscore-max-drop", type=float, default=15.0)
+    parser.add_argument("--alignment-retries", type=int, default=1)
+    parser.add_argument("--no-pose-filter", action="store_true")
     parser.add_argument("--rtmscore-checkpoint", type=Path)
     parser.add_argument("--unimol-source", type=Path)
     parser.add_argument("--branch-library", type=Path)
@@ -112,6 +117,10 @@ def inspect_inputs(args, paths):
         file_paths[script] = paths["root"] / script
     if paths["guidance_checkpoint"] is not None:
         file_paths["guidance_checkpoint"] = paths["guidance_checkpoint"]
+    elif args.selection_mode == "guided":
+        raise ValueError("Guided inference requires --guidance-checkpoint")
+    if not math.isfinite(args.rtmscore_floor) or not math.isfinite(args.rtmscore_max_drop) or args.rtmscore_max_drop < 0 or args.alignment_retries < 0:
+        raise ValueError("Invalid pose acceptance parameters")
     if paths["branch_library"] is not None:
         library = paths["branch_library"]
         file_paths["branch_library"] = (library / "branch_library.sqlite3") if library.is_dir() else library
@@ -214,7 +223,8 @@ def run_pipeline(args, project_root=None, runner=None):
         "status": "running",
         "pipeline": "CoEDesign single-step inference",
         "guidance_status": str(paths["guidance_checkpoint"]) if paths["guidance_checkpoint"] is not None else "random_initialization_not_trained",
-        "selection_mode": "sample_extension_replacement_only",
+        "selection_mode": args.selection_mode,
+        "pose_filter": {"enabled": not args.no_pose_filter, "floor": args.rtmscore_floor, "max_drop": args.rtmscore_max_drop},
         "coordinates_taken_from_route": False,
         "stereochemistry_considered": False,
         "inputs": {name: str(paths[name]) for name in ("protein", "ligand", "route", "checkpoint_root")},
@@ -310,13 +320,15 @@ def run_pipeline(args, project_root=None, runner=None):
             "--original-sdf", paths["ligand"], "--trajectory", pose_dir / "trajectory_features.npz",
             "--guidance", guidance_dir / "guidance_predictions.npz", "--route", prepared_route,
             "--guidance-status", summary["guidance_status"],
-            "--scan", "--sample-actions", "--branch-pool-size", args.branch_pool_size,
+            "--scan", "--branch-pool-size", args.branch_pool_size,
             "--max-branches", args.max_branches, "--max-sites", args.max_sites,
             "--max-reaction-attempts", args.max_reaction_attempts,
             "--min-product-atoms", args.min_product_atoms,
             "--min-surviving-fraction", args.min_surviving_fraction,
             "--seed", args.seed, "--output", edit_dir,
         ]
+        if args.selection_mode == "random":
+            edit_args.append("--sample-actions")
         if paths["branch_library"] is not None:
             edit_args.extend(["--branch-library", paths["branch_library"]])
         state_file = getattr(args, "state_file", None)
@@ -348,49 +360,71 @@ def run_pipeline(args, project_root=None, runner=None):
         })
         write_json(summary_path, summary)
 
-        alignment_dir = output / "alignment"
-        stage(
-            "pose_alignment",
-            [
-                "run_pose_alignment.py", "--source-sdf", pose_dir / "refined_pose.sdf",
-                "--original-sdf", paths["ligand"], "--edited-sdf", edit_dir / "edited_ligand_unaligned.sdf",
-                "--metadata", edit_dir / "edit_metadata.json", "--reference-xyz", prepared_dir / "original_reference_xyz.npz",
-                "--trajectory", pose_dir / "trajectory_features.npz", "--protein", paths["protein"],
-                "--seed", args.seed, "--maxiter", args.alignment_maxiter, "--output", alignment_dir,
-            ],
-            [alignment_dir / "aligned_ligand.sdf", alignment_dir / "alignment_report.json"],
-        )
-        alignment_report = read_json(alignment_dir / "alignment_report.json")
-        summary["stages"]["pose_alignment"].update({
-            "accepted": bool(alignment_report.get("accepted", False)),
-            "method": alignment_report.get("method"),
-            "torsion_optimization_runs": alignment_report.get("torsion_optimization_runs"),
-        })
-        if not alignment_report.get("accepted", False):
-            summary["status"] = "rejected_pose_alignment"
+        summary["alignment_attempts"] = []
+        for attempt in range(args.alignment_retries + 1):
+            suffix = "" if attempt == 0 else f"_retry_{attempt}"
+            alignment_dir = output / f"alignment{suffix}"
+            alignment_stage = f"pose_alignment{suffix}"
+            stage(
+                alignment_stage,
+                [
+                    "run_pose_alignment.py", "--source-sdf", pose_dir / "refined_pose.sdf",
+                    "--original-sdf", paths["ligand"], "--edited-sdf", edit_dir / "edited_ligand_unaligned.sdf",
+                    "--metadata", edit_dir / "edit_metadata.json", "--reference-xyz", prepared_dir / "original_reference_xyz.npz",
+                    "--trajectory", pose_dir / "trajectory_features.npz", "--protein", paths["protein"],
+                    "--seed", args.seed + 1009 * attempt, "--maxiter", args.alignment_maxiter, "--output", alignment_dir,
+                    "--fit-refined-pose",
+                ],
+                [alignment_dir / "aligned_ligand.sdf", alignment_dir / "alignment_report.json"],
+            )
+            alignment_report = read_json(alignment_dir / "alignment_report.json")
+            summary["stages"][alignment_stage].update({
+                "accepted": bool(alignment_report.get("accepted", False)),
+                "method": alignment_report.get("method"),
+                "torsion_optimization_runs": alignment_report.get("torsion_optimization_runs"),
+            })
+            record = {"attempt": attempt + 1, "alignment": str(alignment_dir), "accepted": False}
+            summary["alignment_attempts"].append(record)
+            if not alignment_report.get("accepted", False):
+                record["reason"] = "rejected_pose_alignment"
+                write_json(summary_path, summary)
+                continue
+            score_path = output / f"rtmscore{suffix}" / "scores.json"
+            aligned_path = alignment_dir / "aligned_ligand.sdf"
+            refined_path = pose_dir / "refined_pose.sdf"
+            stage(
+                f"rtmscore{suffix}",
+                [
+                    "run_rtmscore.py", "--checkpoint", paths["rtmscore_checkpoint"],
+                    "--protein", paths["protein"], "--reference-ligand", paths["pocket_reference_ligand"],
+                    "--ligand", aligned_path, refined_path, "--device", args.device,
+                    "--output", score_path,
+                ],
+                [score_path],
+            )
+            scoring = read_json(score_path)
+            scores = {Path(item["path"]).resolve(): float(item["score"]) for item in scoring["ranking"]}
+            score = scores[aligned_path.resolve()]
+            reference_score = scores[refined_path.resolve()]
+            from pose.validation import evaluate_score_thresholds
+            decision = evaluate_score_thresholds(score, reference_score, floor=args.rtmscore_floor, max_drop=args.rtmscore_max_drop)
+            accepted = decision["accepted"] or (args.no_pose_filter and math.isfinite(score) and math.isfinite(reference_score))
+            record.update({"rtmscore": score, "reference_rtmscore": reference_score,
+                           "thresholds_passed": decision["accepted"], "accepted": accepted,
+                           "reason": None if accepted else decision["reason"]})
+            summary["rtmscore"] = score
+            summary["reference_rtmscore"] = reference_score
+            write_json(summary_path, summary)
+            if accepted:
+                summary["stages"]["pose_alignment"]["accepted_attempt"] = attempt + 1
+                summary["stages"]["pose_alignment"]["accepted"] = True
+                summary["stages"]["pose_alignment"]["method"] = alignment_report.get("method")
+                summary["artifacts"]["aligned_sdf"] = str(aligned_path)
+                break
+        else:
+            summary["status"] = "rejected_pose_alignment" if record["reason"] == "rejected_pose_alignment" else "rejected_rtmscore"
             write_json(summary_path, summary)
             return summary
-        summary["artifacts"]["aligned_sdf"] = str(alignment_dir / "aligned_ligand.sdf")
-        write_json(summary_path, summary)
-
-        score_dir = output / "rtmscore"
-        score_path = score_dir / "scores.json"
-        stage(
-            "rtmscore",
-            [
-                "run_rtmscore.py", "--checkpoint", paths["rtmscore_checkpoint"],
-                "--protein", paths["protein"], "--reference-ligand", paths["pocket_reference_ligand"],
-                "--ligand", alignment_dir / "aligned_ligand.sdf", "--device", args.device,
-                "--output", score_path,
-            ],
-            [score_path],
-        )
-        scoring = read_json(score_path)
-        score = float(scoring["best_score"])
-        if not math.isfinite(score):
-            raise ValueError("RTMScore returned a non-finite score")
-        if Path(scoring["best_pose"]).resolve() != (alignment_dir / "aligned_ligand.sdf").resolve():
-            raise ValueError("RTMScore did not score the aligned ligand")
         final_sdf = output / "final_ligand.sdf"
         final_route = output / "final_route.json"
         shutil.copyfile(alignment_dir / "aligned_ligand.sdf", final_sdf)
@@ -451,7 +485,8 @@ def run_multistep_pipeline(args, project_root=None, runner=None):
         "pipeline": "CoEDesign multi-step inference",
         "requested_steps": args.steps,
         "completed_steps": 0,
-        "selection_mode": "sample_extension_replacement_only",
+        "selection_mode": args.selection_mode,
+        "pose_filter": {"enabled": not args.no_pose_filter, "floor": args.rtmscore_floor, "max_drop": args.rtmscore_max_drop},
         "guidance_status": str(paths["guidance_checkpoint"]) if paths["guidance_checkpoint"] is not None else "random_initialization_not_trained",
         "coordinates_taken_from_route": False,
         "stereochemistry_considered": False,
@@ -516,6 +551,7 @@ def run_multistep_pipeline(args, project_root=None, runner=None):
                 "atom_state": str(next_state),
                 "smiles": new_smiles,
                 "rtmscore": step_result["rtmscore"],
+                "reference_rtmscore": step_result["reference_rtmscore"],
                 "edit_operation": step_result["stages"]["synthesis_route_editing"].get("operation"),
                 "pose_alignment_method": step_result["stages"]["pose_alignment"].get("method"),
             })

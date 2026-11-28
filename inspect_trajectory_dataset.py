@@ -16,7 +16,7 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--print-examples", type=int, default=5)
     parser.add_argument("--direction", choices=("reverse", "forward"), default="reverse")
-    parser.add_argument("--allowed-operations", nargs="+", choices=("removal", "extension", "replacement"), default=("extension", "replacement"))
+    parser.add_argument("--allowed-operations", nargs="+", choices=("removal", "extension", "replacement"), default=("removal", "extension", "replacement"))
     parser.add_argument("--invalid-site-policy", choices=("raise", "skip"), default="raise")
     parser.add_argument("--invalid-trajectory-policy", choices=("raise", "skip"), default="raise")
     parser.add_argument("--invalid-report", type=Path)

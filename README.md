@@ -37,7 +37,7 @@ Use trusted checkpoints only. Uncached protein sequences require the ESM2 model.
 
 Open `training_demo.ipynb`, select the appropriate Python kernel, configure the paths and execute the cells in order. The notebook provides an initial small-sample integration check and a full-training configuration.
 
-DiffDock-L and Uni-Mol Docking V2 are loaded once per training process, frozen in evaluation mode, and used for online feature extraction. The trainable Modification Guidance Network predicts atom-level sites, modification operations and fragment fingerprints. The training objective comprises site BCE, operation cross-entropy and fragment MSE. The index contains reverse extension and replacement targets. The three-output direction head is retained for checkpoint compatibility. The implementation does not fine-tune Uni-Mol or implement a contrastive loss.
+DiffDock-L and Uni-Mol Docking V2 are loaded once per training process, frozen in evaluation mode, and used for online feature extraction. The trainable Modification Guidance Network predicts atom-level sites, modification operations and fragment fingerprints. The training objective comprises site BCE, operation cross-entropy and fragment MSE. The index supports variable-length compact_v3 trajectories and all three reverse actions. Removal has no incoming fragment target and is excluded from fragment regression. Existing extension/replacement-only indices remain supported. The implementation does not fine-tune Uni-Mol or implement a contrastive loss.
 
 Example full training command (adjust paths to your installation):
 
@@ -48,7 +48,7 @@ python -u train_guidance.py \
   --checkpoint-root /data/coedesign/CoEDesign/checkpoints \
   --project-root /data/CoEDesign \
   --output outputs/guidance_training/online_full \
-  --epochs 20 --batch-size 4 --lr 0.0002 \
+  --epochs 20 --batch-size 8 --lr 0.0002 \
   --feature-device cuda:0 --train-device cuda:0 \
   --log-every 10 --save-every 1000 --max-checkpoints 4
 ```
@@ -71,11 +71,15 @@ python run_coedesign.py \
   --output outputs/inference_1a4m
 ```
 
-Add `--check-only` to validate input resources before model execution. The CLI runs DiffDock-L, Uni-Mol and Guidance prediction, route preparation, reaction-based route editing, differential-evolution pose alignment and RTMScore in separate processes. Each accepted round propagates the ligand, aligned coordinates, synthesis route and persistent atom IDs to the next round. A run may stop early when no valid reaction is found or a previously visited molecule is generated. Previous accepted results are retained. For multi-step runs, the root output includes `inference_summary.json`, `final_ligand.sdf`, `final_route.json` and `final_atom_state.json` when available, alongside per-step artifacts and logs.
+Add `--check-only` to validate input resources before model execution. The CLI runs DiffDock-L, Uni-Mol and Guidance prediction, route preparation, reaction-based route editing, differential-evolution pose alignment and RTMScore in separate processes. Each accepted round propagates the ligand, aligned coordinates, synthesis route and persistent atom IDs to the next round. A run may stop early when no valid reaction is found, the aligned pose fails validation after a retry, or a previously visited molecule is generated. Previous accepted results are retained. For multi-step runs, the root output includes `inference_summary.json`, `final_ligand.sdf`, `final_route.json` and `final_atom_state.json` when available, alongside per-step artifacts and logs.
 
 ### Implementation scope
 
-The CLI currently samples extension and replacement candidates using the `reaction_sample` strategy; it does not rank those candidates by the learned Guidance outputs. The lower-level `reaction` and `reaction_scan` modes provide prediction-directed selection. Omitting the Guidance checkpoint uses randomly initialized network weights and is not a trained-model prediction. RTMScore is reported by the CLI but is not used as an acceptance threshold. The score is not an experimental affinity measurement. Reaction-template and structure validation do not establish experimentally verified synthesizability. Standalone modules accept their own explicit input paths. The object-oriented `Step` and `CoEDesign` interfaces require real model and feature-provider inputs; de novo initialization without a ligand is not implemented, and the public CLI demonstrates ligand optimization rather than a complete patent-design pipeline.
+The default `--selection-mode guided` requires a trained Guidance checkpoint. It scans site and action logits in descending order and retrieves branch candidates by Morgan fingerprint MSE, including ranking the sampled SQLite pool before loading up to 32 branches. A valid reaction is selected without RTMScore ranking of molecular candidates. `--selection-mode random` retains the extension/replacement sampling baseline (with its original library preselection); it is not the learned policy. For checkpoints trained on extension/replacement alone, removal has not been supervised; use a new all-action index and retrain before interpreting removal predictions.
+
+The CLI fits a newly embedded product conformer to the DiffDock-L correction endpoint using rigid alignment and torsion differential evolution, without forcing shared atoms to exactly overlap. RTMScore compares the aligned pose with the pre-edit refined pose using the same pocket. By default the aligned score must be at least 10 and may not drop by more than 15. One realignment with a different seed is attempted on failure; if that also fails the run stops and retains earlier accepted states. Set `--rtmscore-floor`, `--rtmscore-max-drop`, or `--alignment-retries` to adjust these parameters. `--no-pose-filter` disables the thresholds for explicit control experiments, but finite scores are still required. The individual alignment script retains its original anchored mode for compatibility; the pipeline uses `--fit-refined-pose`.
+
+Implementation limitations: Uni-Mol remains frozen; there is no pair-embedding contrastive loss, forward trajectory generation, round-trip Molecular Transformer verification or automatic ligand-free de novo initialization. The index loader supports variable trajectory lengths but the actual external dataset and loader must supply them. The trainer selects the checkpoint by validation loss. The CLI uses ranked search, not calibrated probabilistic sampling, and stops after failed realignment rather than resampling the entire modification. It loads models in separate processes. The object-oriented interface is separate from the CLI and its scoring configuration is independent. These differences are not evidence of reproduction of the reported experiments. RTMScore is not an experimental affinity measurement, and reaction-template validation is not experimental synthesis validation.
 
 ## Tests
 

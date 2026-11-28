@@ -54,6 +54,7 @@ class MultiStepInferenceTests(unittest.TestCase):
             "--checkpoint-root", str(self.checkpoints),
             "--output", str(self.output),
             "--device", "cpu",
+            "--guidance-checkpoint", str(self.checkpoints / "unimol_docking_v2_240517.pt"),
             "--steps", "3",
         ])
         self.calls = []
@@ -80,7 +81,7 @@ class MultiStepInferenceTests(unittest.TestCase):
         self.calls.append((step, stage, command))
         output = self.option(command, "--output") if "--output" in command else self.option(command, "--output-dir")
         output.parent.mkdir(parents=True, exist_ok=True)
-        if stage != "rtmscore":
+        if not stage.startswith("rtmscore"):
             output.mkdir(parents=True, exist_ok=True)
         if stage == "pose_evolution":
             source = self.option(command, "--ligand")
@@ -117,11 +118,11 @@ class MultiStepInferenceTests(unittest.TestCase):
                 "ligand_smiles": Chem.MolToSmiles(Chem.MolFromSmiles(smiles)),
             }))
             return json.dumps({"status": "accepted", "route_validation_valid": True, "operation": "removal", "product_smiles": smiles})
-        elif stage == "pose_alignment":
+        elif stage.startswith("pose_alignment"):
             (output / "aligned_ligand.sdf").write_bytes(self.option(command, "--edited-sdf").read_bytes())
             (output / "alignment_report.json").write_text(json.dumps({"accepted": True, "method": "anchored_rigid_alignment_no_torsions", "torsion_optimization_runs": 0}))
-        elif stage == "rtmscore":
-            output.write_text(json.dumps({"best_pose": str(self.option(command, "--ligand")), "best_score": float(step)}))
+        elif stage.startswith("rtmscore"):
+            output.write_text(json.dumps({"ranking": [{"path": str(self.option(command, "--ligand")), "score": 20.0 + step}, {"path": command[command.index("--ligand") + 2], "score": 30.0}]}))
         return "{}"
 
     def test_three_steps_pass_ligand_route_and_atom_ids(self):

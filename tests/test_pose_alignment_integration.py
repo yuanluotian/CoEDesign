@@ -34,6 +34,18 @@ class DifferentialEvolutionPoseAlignmentTests(unittest.TestCase):
         np.testing.assert_allclose(positions[:3], source.GetConformer().GetPositions()[:3], atol=1e-8)
         self.assertTrue(np.isfinite(positions).all())
 
+    def test_geometry_preserving_fit_does_not_project_anchors(self):
+        source = generate_conformer(Chem.MolFromSmiles("CCO"), seed=9)
+        edited = generate_conformer(Chem.MolFromSmiles("CCO"), seed=10)
+        positions = source.GetConformer().GetPositions()
+        source.GetConformer().SetAtomPosition(1, positions[1] + np.array([1.0, 0.0, 0.0]))
+        result = optimize_conformer(edited, source, [(0, 0), (1, 1), (2, 2)], project_anchors=False, max_attempts=1)
+        self.assertFalse(result["anchor_projection"])
+        self.assertGreater(result["alignment_rmsd"], 0.0)
+        before = edited.GetConformer().GetPositions()
+        after = result["molecule"].GetConformer().GetPositions()
+        np.testing.assert_allclose(np.linalg.norm(before[0] - before[1]), np.linalg.norm(after[0] - after[1]), atol=1e-6)
+
     def test_rigid_removal_does_not_fake_de_optimization(self):
         source = generate_conformer(Chem.MolFromSmiles("CCO"), seed=13)
         edited = Chem.RWMol(source)

@@ -1,6 +1,8 @@
 import json
 import random
 import sqlite3
+
+import numpy as np
 from pathlib import Path
 from contextlib import closing
 
@@ -83,7 +85,7 @@ def _matches_template_role(molecule, templates):
     return False
 
 
-def sample_branch_library(path, source_route, *, seed=42, pool_size=4096, max_branches=32, max_reaction_steps=3):
+def sample_branch_library(path, source_route, *, seed=42, pool_size=4096, max_branches=32, max_reaction_steps=3, fragment_vector=None):
     database = resolve_library_database(path)
     if pool_size < 1 or max_branches < 1 or max_reaction_steps < 0:
         raise ValueError("Invalid SQLite library sampling parameters")
@@ -110,6 +112,9 @@ def sample_branch_library(path, source_route, *, seed=42, pool_size=4096, max_br
     leaf_fingerprints = [generator.GetFingerprint(molecule) for molecule in leaf_molecules]
     source_templates = forward_templates(source_route)
     source_smiles = canonical_smiles(source_route.get_root_mol())
+    prediction = None if fragment_vector is None else np.asarray(fragment_vector, dtype=np.float64).reshape(-1)
+    if prediction is not None and (prediction.shape != (2048,) or not np.isfinite(prediction).all()):
+        raise ValueError("Expected 2048 finite fingerprint predictions")
     ranked = []
     invalid_smiles = 0
     for row in rows:
@@ -122,11 +127,13 @@ def sample_branch_library(path, source_route, *, seed=42, pool_size=4096, max_br
             continue
         fingerprint = generator.GetFingerprint(mol)
         similarity = max((DataStructs.TanimotoSimilarity(fingerprint, target) for target in leaf_fingerprints), default=0.0)
-        reactant_match = _matches_template_role(mol, source_templates)
+        if prediction is not None:
+            similarity = -float(np.mean((prediction - np.asarray(fingerprint, dtype=np.float64)) ** 2))
+        reactant_match = _matches_template_role(mol, source_templates) if prediction is None else False
         ranked.append((reactant_match, similarity, int(row["n_occurrences"]), row["branch_uid"], row))
     ranked.sort(key=lambda item: (-int(item[0]), -item[1], -item[2], item[3]))
     complex_quota = max(1, max_branches // 3)
-    complex_rows = [item for item in ranked if int(item[4]["reaction_steps"]) > 0][:complex_quota]
+    complex_rows = [item for item in ranked if int(item[4]["reaction_steps"]) > 0][:complex_quota] if prediction is None else []
     complex_ids = {item[3] for item in complex_rows}
     ranked = complex_rows + [item for item in ranked if item[3] not in complex_ids]
     root = database.parent.resolve()
@@ -162,6 +169,7 @@ def sample_branch_library(path, source_route, *, seed=42, pool_size=4096, max_br
             "provenance": f"{database}:{row['branch_file']}",
             "root_smiles": str(row["canonical_root_smiles"]),
             "sampling_similarity": float(similarity),
+            "sampling_metric": "negative_fingerprint_mse" if prediction is not None else "leaf_tanimoto",
         }
         entries.append({**base, "operation": "replacement"})
         templates = list(dict.fromkeys(source_templates + forward_templates(route)))
@@ -172,6 +180,7 @@ def sample_branch_library(path, source_route, *, seed=42, pool_size=4096, max_br
         "database": str(database),
         "total_eligible_rows": total,
         "sampled_rows": len(rows),
+        "ranking": "predicted_fingerprint_mse" if prediction is not None else "source_leaf_similarity",
         "loaded_branches": len(loaded),
         "candidate_records": len(entries),
         "replacement_candidates": sum(item["operation"] == "replacement" for item in entries),
