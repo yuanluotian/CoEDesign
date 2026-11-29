@@ -1,5 +1,5 @@
 # Copyright (c) DP Techonology, Inc. and its affiliates.
-#
+
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
@@ -49,10 +49,10 @@ class MolConfGLoss(UnicoreLoss):
 
         return loss, 1, logging_output
 
-    # reaglin coord in coord loss
+
     def compute_loss(self, model, net_output, sample, reduce=True):
         distance_predict, coord_predict = net_output[0], net_output[-1]
-        token_mask = sample["net_input"]["src_tokens"].ne(self.padding_idx)  # B,L
+        token_mask = sample["net_input"]["src_tokens"].ne(self.padding_idx)
         token_mask &= sample["net_input"]["src_tokens"].ne(self.eos_idx)
         token_mask &= sample["net_input"]["src_tokens"].ne(self.bos_idx)
         distance_mask, coord_mask = calc_mask(token_mask)
@@ -61,7 +61,7 @@ class MolConfGLoss(UnicoreLoss):
         )
         coord_predict = coord_predict - mean_coord.unsqueeze(dim=1)
 
-        # distance loss
+
         distance_predict = distance_predict[distance_mask]
         distance_target = sample["target"]["distance_target"][distance_mask]
         distance_loss = F.l1_loss(
@@ -70,8 +70,8 @@ class MolConfGLoss(UnicoreLoss):
             reduction="mean",
         )
 
-        # coord loss
-        coord_target = sample["target"]["coord_target"]  # B, L, 3
+
+        coord_target = sample["target"]["coord_target"]
         new_coord_target = realign_coord(coord_predict, coord_target, token_mask)
         coord_predict = coord_predict[coord_mask]
         new_coord_target = new_coord_target[coord_mask]

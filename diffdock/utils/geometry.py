@@ -58,8 +58,8 @@ def axis_angle_to_quaternion(axis_angle):
     sin_half_angles_over_angles[~small_angles] = (
             torch.sin(half_angles[~small_angles]) / angles[~small_angles]
     )
-    # for x small, sin(x/2) is about x/2 - (x/2)^3/6
-    # so sin(x/2)/x is about 1/2 - (x*x)/48
+
+
     sin_half_angles_over_angles[small_angles] = (
             0.5 - (angles[small_angles] * angles[small_angles]) / 48
     )
@@ -127,32 +127,32 @@ def matrix_to_quaternion(matrix: torch.Tensor) -> torch.Tensor:
         )
     )
 
-    # we produce the desired quaternion multiplied by each of r, i, j, k
+
     quat_by_rijk = torch.stack(
         [
-            # pyre-fixme[58]: `**` is not supported for operand types `Tensor` and
-            #  `int`.
+
+
             torch.stack([q_abs[..., 0] ** 2, m21 - m12, m02 - m20, m10 - m01], dim=-1),
-            # pyre-fixme[58]: `**` is not supported for operand types `Tensor` and
-            #  `int`.
+
+
             torch.stack([m21 - m12, q_abs[..., 1] ** 2, m10 + m01, m02 + m20], dim=-1),
-            # pyre-fixme[58]: `**` is not supported for operand types `Tensor` and
-            #  `int`.
+
+
             torch.stack([m02 - m20, m10 + m01, q_abs[..., 2] ** 2, m12 + m21], dim=-1),
-            # pyre-fixme[58]: `**` is not supported for operand types `Tensor` and
-            #  `int`.
+
+
             torch.stack([m10 - m01, m20 + m02, m21 + m12, q_abs[..., 3] ** 2], dim=-1),
         ],
         dim=-2,
     )
 
-    # We floor here at 0.1 but the exact level is not important; if q_abs is small,
-    # the candidate won't be picked.
+
+
     flr = torch.tensor(0.1).to(dtype=q_abs.dtype, device=q_abs.device)
     quat_candidates = quat_by_rijk / (2.0 * q_abs[..., None].max(flr))
 
-    # if not for numerical problems, quat_candidates[i] should be same (up to a sign),
-    # forall i; we pick the best-conditioned one (with the largest denominator)
+
+
 
     return quat_candidates[
         F.one_hot(q_abs.argmax(dim=-1), num_classes=4) > 0.5, :
@@ -182,8 +182,8 @@ def quaternion_to_axis_angle(quaternions: torch.Tensor) -> torch.Tensor:
     sin_half_angles_over_angles[~small_angles] = (
         torch.sin(half_angles[~small_angles]) / angles[~small_angles]
     )
-    # for x small, sin(x/2) is about x/2 - (x/2)^3/6
-    # so sin(x/2)/x is about 1/2 - (x*x)/48
+
+
     sin_half_angles_over_angles[small_angles] = (
         0.5 - (angles[small_angles] * angles[small_angles]) / 48
     )
@@ -207,8 +207,8 @@ def matrix_to_axis_angle(matrix: torch.Tensor) -> torch.Tensor:
 
 
 def rigid_transform_Kabsch_3D_torch(A, B):
-    # R = 3x3 rotation matrix, t = 3x1 column vector
-    # This already takes residue identity into account.
+
+
 
     assert A.shape[1] == B.shape[1]
     num_rows, num_cols = A.shape
@@ -218,33 +218,33 @@ def rigid_transform_Kabsch_3D_torch(A, B):
     if num_rows != 3:
         raise Exception(f"matrix B is not 3xN, it is {num_rows}x{num_cols}")
 
-    # find mean column wise: 3 x 1
+
     centroid_A = torch.mean(A, axis=1, keepdims=True)
     centroid_B = torch.mean(B, axis=1, keepdims=True)
 
-    # subtract mean
+
     Am = A - centroid_A
     Bm = B - centroid_B
 
     H = Am @ Bm.T
 
-    # find rotation
+
     U, S, Vt = torch.linalg.svd(H)
 
     R = Vt.T @ U.T
-    # special reflection case
+
     if torch.linalg.det(R) < 0:
-        # print("det(R) < R, reflection detected!, correcting for it ...")
+
         SS = torch.diag(torch.tensor([1.,1.,-1.], device=A.device))
         R = (Vt.T @ SS) @ U.T
-    assert math.fabs(torch.linalg.det(R) - 1) < 3e-3  # note I had to change this error bound to be higher
+    assert math.fabs(torch.linalg.det(R) - 1) < 3e-3
 
     t = -R @ centroid_A + centroid_B
     return R, t
 
 
 def rigid_transform_Kabsch_3D_torch_batch(A, B):
-    # R = Bx3x3 rotation matrix, t = Bx3x1 column vector
+
 
     assert A.shape == B.shape
     _, N, M = A.shape
@@ -253,33 +253,33 @@ def rigid_transform_Kabsch_3D_torch_batch(A, B):
 
     A, B = A.permute(0, 2, 1), B.permute(0, 2, 1)
 
-    # find mean column wise: 3 x 1
+
     centroid_A = torch.mean(A, axis=2, keepdims=True)
     centroid_B = torch.mean(B, axis=2, keepdims=True)
 
-    # subtract mean
+
     Am = A - centroid_A
     Bm = B - centroid_B
 
     H = torch.bmm(Am, Bm.transpose(1, 2))
 
-    # find rotation
+
     U, S, Vt = torch.linalg.svd(H)
     R = torch.bmm(Vt.transpose(1, 2), U.transpose(1, 2))
 
-    # reflection case
+
     SS = torch.diag(torch.tensor([1., 1., -1.], device=A.device))
     Rm = torch.bmm(Vt.transpose(1,2) @ SS, U.transpose(1, 2))
     R = torch.where(torch.linalg.det(R)[:, None, None] < 0, Rm, R)
-    assert torch.all(torch.abs(torch.linalg.det(R) - 1) < 3e-3)  # note I had to change this error bound to be higher
+    assert torch.all(torch.abs(torch.linalg.det(R) - 1) < 3e-3)
 
     t = torch.bmm(-R, centroid_A) + centroid_B
     return R, t
 
 
 def rigid_transform_Kabsch_independent_torch(A, B):
-    # R = 3x3 rotation matrix, t = 3x1 column vector
-    # This already takes residue identity into account.
+
+
 
     assert A.shape[1] == B.shape[1]
     num_rows, num_cols = A.shape
@@ -289,28 +289,28 @@ def rigid_transform_Kabsch_independent_torch(A, B):
     if num_rows != 3:
         raise Exception(f"matrix B is not 3xN, it is {num_rows}x{num_cols}")
 
-    # find mean column wise: 3 x 1
+
     centroid_A = torch.mean(A, axis=1, keepdims=True)
     centroid_B = torch.mean(B, axis=1, keepdims=True)
 
-    # subtract mean
+
     Am = A - centroid_A
     Bm = B - centroid_B
 
     H = Am @ Bm.T
 
-    # find rotation
+
     U, S, Vt = torch.linalg.svd(H)
 
     R = Vt.T @ U.T
-    # special reflection case
+
     if torch.linalg.det(R) < 0:
-        # print("det(R) < R, reflection detected!, correcting for it ...")
+
         SS = torch.diag(torch.tensor([1.,1.,-1.], device=A.device))
         R = (Vt.T @ SS) @ U.T
-    assert math.fabs(torch.linalg.det(R) - 1) < 3e-3  # note I had to change this error bound to be higher
+    assert math.fabs(torch.linalg.det(R) - 1) < 3e-3
 
-    t = - centroid_A + centroid_B # note does not change rotation
+    t = - centroid_A + centroid_B
     R_vec = matrix_to_axis_angle(R)
     return t, R_vec
 

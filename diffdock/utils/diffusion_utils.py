@@ -61,14 +61,14 @@ def modify_conformer_batch(orig_pos, data, tr_update, rot_update, torsion_update
     B = data.num_graphs
     N, M, R = data['ligand'].num_nodes // B, data['ligand', 'ligand'].num_edges // B, data['ligand'].edge_mask.sum().item() // B
 
-    # print(B, N, M, R) # 10, 23, 46, 11
-    # print(data)
-    # print(orig_pos.shape)
-    # print(data['ligand', 'ligand'].edge_index.shape)
-    # print(data['ligand', 'ligand'].edge_index[:, :M].shape)
-    # print(torsion_updates.shape)
-    # print(torsion_updates.reshape(B, -1).shape)
-    # exit()
+
+
+
+
+
+
+
+
 
     pos, edge_index, edge_mask = orig_pos.reshape(B, N, 3) + 0, data['ligand', 'ligand'].edge_index[:, :M], data['ligand'].edge_mask[:M]
     torsion_updates = torsion_updates.reshape(B, -1) if torsion_updates is not None else None
@@ -89,8 +89,8 @@ def modify_conformer_batch(orig_pos, data, tr_update, rot_update, torsion_update
 
 
 def modify_conformer_coordinates(pos, tr_update, rot_update, torsion_updates, edge_mask, mask_rotate, edge_index):
-    # Made this function which does the same as modify_conformer because passing a graph would require
-    # creating a new heterograph for reach graph when unbatching a batch of graphs
+
+
     lig_center = torch.mean(pos, dim=0, keepdim=True)
     rot_mat = axis_angle_to_matrix(rot_update.squeeze())
     rigid_new_pos = (pos - lig_center) @ rot_mat.T + tr_update + lig_center
@@ -114,7 +114,7 @@ def sinusoidal_embedding(timesteps, embedding_dim, max_positions=10000):
     emb = torch.exp(torch.arange(half_dim, dtype=torch.float32, device=timesteps.device) * -emb)
     emb = timesteps.float()[:, None] * emb[None, :]
     emb = torch.cat([torch.sin(emb), torch.cos(emb)], dim=1)
-    if embedding_dim % 2 == 1:  # zero pad
+    if embedding_dim % 2 == 1:
         emb = F.pad(emb, (0, 1), mode='constant')
     assert emb.shape == (timesteps.shape[0], embedding_dim)
     return emb

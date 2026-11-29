@@ -1,4 +1,4 @@
-# Significant contribution from Ben Fry
+
 
 import copy
 import os.path
@@ -23,7 +23,7 @@ from diffdock.utils.torsion import get_transformation_mask
 
 
 def read_strings_from_txt(path):
-    # every line will be one element of the returned list
+
     with open(path) as file:
         lines = file.readlines()
         return [line.rstrip() for line in lines]
@@ -37,28 +37,28 @@ def compute_num_ca_neighbors(coords, cg_coords, idx, is_valid_bb_node, max_dist=
     Note: Gabriele removed the chain_index
     """
 
-    # Extract coordinates of all residues in the protein.
+
     bb_coords = coords
 
-    # Compute the indices that we should not consider interactions.
+
     excluded_neighbors = [idx - x for x in reversed(range(0, buffer_residue_num+1)) if (idx - x) >= 0]
     excluded_neighbors.extend([idx + x for x in range(1, buffer_residue_num+1)])
 
-    # Create indices of an N x M distance matrix where N is num BB nodes and M is num CG nodes.
+
     e_idx = torch.stack([
         torch.arange(bb_coords.shape[0]).unsqueeze(-1).expand((-1, cg_coords.shape[0])).flatten(),
         torch.arange(cg_coords.shape[0]).unsqueeze(0).expand((bb_coords.shape[0], -1)).flatten()
     ])
 
-    # Expand bb_coords and cg_coords into the same dimensionality.
+
     bb_coords_exp = bb_coords[e_idx[0]]
     cg_coords_exp = cg_coords[e_idx[1]].unsqueeze(1)
 
-    # Every row is distance of chemical group to each atom in backbone coordinate frame.
+
     bb_exp_idces, _ = (torch.cdist(bb_coords_exp, cg_coords_exp).squeeze(-1) < max_dist).nonzero(as_tuple=True)
     bb_idces_within_thresh = torch.unique(e_idx[0][bb_exp_idces])
 
-    # Only count residues that are not adjacent or origin in primary sequence and are valid backbone residues (fully resolved coordinate frame).
+
     bb_idces_within_thresh = bb_idces_within_thresh[~torch.isin(bb_idces_within_thresh, torch.tensor(excluded_neighbors)) & is_valid_bb_node[bb_idces_within_thresh]]
 
     return len(bb_idces_within_thresh)
@@ -72,10 +72,10 @@ def identify_valid_vandermers(args):
     """
     complex_graph, max_dist, buffer_residue_num = args
 
-    # Constructs a mask tracking whether index is a valid coordinate frame / residue label to train over.
-    #is_in_residue_vocabulary = torch.tensor([x in aa_short2long for x in data['seq']]).bool()
+
+
     coords, seq = complex_graph.coords, complex_graph.seq
-    is_valid_bb_node = (coords[:, :4].isnan().sum(dim=(1,2)) == 0).bool() #* is_in_residue_vocabulary
+    is_valid_bb_node = (coords[:, :4].isnan().sum(dim=(1,2)) == 0).bool()
 
     valid_cg_idces = []
     for idx, aa in enumerate(seq):
@@ -86,7 +86,7 @@ def identify_valid_vandermers(args):
             indices = aa_to_cg_indices[aa]
             cg_coordinates = coords[idx][indices]
 
-            # remove chemical group residues that aren't fully resolved.
+
             if torch.any(cg_coordinates.isnan()).item():
                 valid_cg_idces.append(0)
                 continue
@@ -109,12 +109,12 @@ def fast_identify_valid_vandermers(coords, seq, max_dist=5, buffer_residue_num=7
     pdist_mat = np.nan_to_num(pdist_mat, nan=offset)
     pdist_mat = np.min(pdist_mat, axis=(1, 3))
 
-    # compute pairwise distances
+
     pdist_mat = pdist_mat + np.diag(np.ones(len(seq)) * offset)
     for i in range(1, buffer_residue_num+1):
         pdist_mat += np.diag(np.ones(len(seq)-i) * offset, k=i) + np.diag(np.ones(len(seq)-i) * offset, k=-i)
 
-    # get number of residues that are within max_dist of each other
+
     nbr_count = np.sum(pdist_mat < max_dist, axis=1)
     return torch.tensor(nbr_count)
 
@@ -125,12 +125,12 @@ def compute_cg_features(aa, aa_smile):
     The order of the output tensor rows corresponds to the index the atoms appear in aa_to_cg_indices from constants.
     """
 
-    # Handle any residues that we don't have chemical groups for (ex: GLY if not using bb_cnh and bb_cco)
+
     aa_short = aa_long2short[aa]
     if aa_short not in aa_to_cg_indices:
         return None
 
-    # Create rdkit molecule from smiles string.
+
     mol = Chem.MolFromSmiles(aa_smile)
 
     complex_graph = HeteroData()
@@ -210,7 +210,7 @@ class PDBSidechain(Dataset):
         
         self.protein_graphs = second_filter
 
-        # filter clusters that have no protein graphs
+
         self.split_clusters = list(set([g.cluster for g in self.protein_graphs]))
         self.cluster_to_complexes = {c: [] for c in self.split_clusters}
         for p in self.protein_graphs:
@@ -222,7 +222,7 @@ class PDBSidechain(Dataset):
         self.define_probabilities()
 
         if self.add_random_ligand:
-            # read csv with all smiles
+
             with open('data/smiles_list.csv', 'r') as f:
                 self.smiles_list = f.readlines()
             self.smiles_list = [s.split(',')[0] for s in self.smiles_list]
@@ -265,7 +265,7 @@ class PDBSidechain(Dataset):
             protein_graph = copy.deepcopy(self.name_to_complex[protein])
 
         if self.sequences_to_embeddings is not None:
-            #print(self.sequences_to_embeddings[protein_graph.orig_seq].shape, len(protein_graph.orig_seq), protein_graph.to_keep.shape)
+
             if len(protein_graph.orig_seq) != len(self.sequences_to_embeddings[protein_graph.orig_seq]):
                 print('problem with ESM embeddings')
                 return self.get(random.randint(0, self.len()))
@@ -274,7 +274,7 @@ class PDBSidechain(Dataset):
             protein_graph['receptor'].x = torch.cat([protein_graph['receptor'].x, lm_embeddings], dim=1)
 
         if self.vandermers_extraction:
-            # select sidechain to remove
+
             vandermers_contacts = self.vandermers[protein_graph.name]
             vandermers_probs = self.probabilities[vandermers_contacts].numpy()
 
@@ -284,7 +284,7 @@ class PDBSidechain(Dataset):
 
             sidechain_idx = np.random.choice(np.arange(len(vandermers_probs)), p=vandermers_probs / np.sum(vandermers_probs))
 
-            # remove part of the sequence
+
             residues_to_keep = np.ones(len(protein_graph.seq), dtype=bool)
             residues_to_keep[max(0, sidechain_idx - self.vandermers_buffer_residue_num):
                              min(sidechain_idx + self.vandermers_buffer_residue_num + 1, len(protein_graph.seq))] = False
@@ -311,7 +311,7 @@ class PDBSidechain(Dataset):
             protein_graph['receptor', 'rec_contact', 'receptor'].edge_index = \
                 subgraph(residues_to_keep, protein_graph['receptor', 'rec_contact', 'receptor'].edge_index, relabel_nodes=True)[0]
 
-            # create the sidechain ligand
+
             sidechain_aa = protein_graph.seq[sidechain_idx]
             ligand_graph = self.cg_node_feature_lookup_dict[sidechain_aa]
             ligand_graph['ligand'].pos = protein_graph.coords[sidechain_idx][protein_graph.mask[sidechain_idx]]
@@ -372,11 +372,11 @@ class PDBSidechain(Dataset):
         return protein_graph
 
     def read_split(self):
-        # read CSV file
+
         df = pd.read_csv(self.root + "/list.csv")
         print("Loaded list CSV file")
 
-        # get clusters and filter by split
+
         if self.split == "train":
             val_clusters = set(read_strings_from_txt(self.root + "/valid_clusters.txt"))
             test_clusters = set(read_strings_from_txt(self.root + "/test_clusters.txt"))
@@ -396,7 +396,7 @@ class PDBSidechain(Dataset):
         for chain, cluster in zip(df["CHAINID"], df["CLUSTER"]):
             if cluster not in clusters:
                 continue
-            # limit to one chain per complex
+
             if chain[:4] not in complexes_in_cluster:
                 self.chains_in_cluster.append((chain, cluster))
                 complexes_in_cluster.add(chain[:4])
@@ -456,7 +456,7 @@ class PDBSidechain(Dataset):
         return
 
     def preprocess(self):
-        # running preprocessing in parallel on multiple workers and saving the progress every 10000 proteins
+
         list_indices = list(range(len(self.chains_in_cluster) // 10000 + 1))
         random.shuffle(list_indices)
         for i in list_indices:
@@ -494,7 +494,7 @@ class PDBSidechain(Dataset):
         coords = data["xyz"]
         mask = data["mask"].bool()
 
-        # remove residues with NaN backbone coordinates
+
         to_keep = torch.logical_not(torch.any(torch.isnan(coords[:, :4, 0]), dim=1))
         coords = coords[to_keep]
         seq = ''.join(np.asarray(list(orig_seq))[to_keep.numpy()].tolist())

@@ -18,7 +18,7 @@ def FCBlock(in_dim, hidden_dim, out_dim, layers, dropout, activation='relu'):
 
 
 class GaussianSmearing(torch.nn.Module):
-    # used to embed the edge distances
+
     def __init__(self, start=0.0, stop=5.0, num_gaussians=50):
         super().__init__()
         offset = torch.linspace(start, stop, num_gaussians)
@@ -43,7 +43,7 @@ class AtomEncoder(torch.nn.Module):
         sigma_embed_dim
         lm_embedding_dim
         """
-        #
+
         super(AtomEncoder, self).__init__()
         self.atom_embedding_list = torch.nn.ModuleList()
         self.num_categorical_features = len(feature_dims[0])
@@ -81,7 +81,7 @@ class OldAtomEncoder(torch.nn.Module):
         sigma_embed_dim
         lm_embedding_type
         """
-        #
+
         super(OldAtomEncoder, self).__init__()
         self.atom_embedding_list = torch.nn.ModuleList()
         self.num_categorical_features = len(feature_dims[0])

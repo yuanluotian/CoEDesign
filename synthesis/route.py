@@ -1,4 +1,4 @@
-# /data/coedesign/dataset_curation/src/retrosynthesis/route.py
+
 
 from __future__ import annotations
 
@@ -13,23 +13,23 @@ from rdkit import Chem
 from rdkit.Geometry import Point3D
 
 
-# ============================================================
-# Atom property names
-# ============================================================
+
+
+
 
 MOL_INK = "MOL_INK"
 ROUTE_INK = "ROUTE_INK"
 
-# Used temporarily by route operations such as CAT.
+
 TMP_ROUTE_INDEX = "TMP_ROUTE_INDEX"
 
-# Original atom index from PDBBind ligand preparation.
+
 ORIG_ATOM_IDX = "ORIG_ATOM_IDX"
 
 
-# ============================================================
-# Atom property helpers
-# ============================================================
+
+
+
 
 def set_atom_prop(
     atom: Chem.Atom,
@@ -78,21 +78,21 @@ def clear_atom_prop(
         atom.ClearProp(prop_name)
 
 
-# ------------------------------------------------------------
-# Backward-compatible names
-#
-# Existing code in vector.py / route-operation code uses these
-# CamelCase helper names. Keep aliases during the refactor.
-# ------------------------------------------------------------
+
+
+
+
+
+
 
 SetAtomProp = set_atom_prop
 GetAtomIntProp = get_atom_int_prop
 ClearAtomProp = clear_atom_prop
 
 
-# ============================================================
-# RDKit molecule serialization
-# ============================================================
+
+
+
 
 def _json_safe(value: Any) -> Any:
     """
@@ -166,10 +166,10 @@ def _serialize_mol(
         Dict[str, Any],
     ] = {}
 
-    # --------------------------------------------------------
-    # Save atom properties and temporarily assign serialization
-    # atom-map numbers.
-    # --------------------------------------------------------
+
+
+
+
 
     for atom in tmp_mol.GetAtoms():
 
@@ -206,9 +206,9 @@ def _serialize_mol(
         )
     )
 
-    # --------------------------------------------------------
-    # Preserve existing conformers.
-    # --------------------------------------------------------
+
+
+
 
     conformers = []
 
@@ -277,9 +277,9 @@ def _deserialize_mol(
         }
     """
 
-    # --------------------------------------------------------
-    # New route.py format
-    # --------------------------------------------------------
+
+
+
 
     if "mapped_smiles" in mol_info:
 
@@ -303,9 +303,9 @@ def _deserialize_mol(
             )
         )
 
-    # --------------------------------------------------------
-    # Legacy vector.py format
-    # --------------------------------------------------------
+
+
+
 
     elif "smi" in mol_info:
 
@@ -329,9 +329,9 @@ def _deserialize_mol(
             "'mapped_smiles' or legacy 'smi'."
         )
 
-    # --------------------------------------------------------
-    # Rebuild molecular topology.
-    # --------------------------------------------------------
+
+
+
 
     mol = (
         Chem.MolFromSmiles(
@@ -345,15 +345,15 @@ def _deserialize_mol(
             "from serialized SMILES."
         )
 
-    # serialization atom id -> current RDKit atom index
+
     serial_to_atom_idx: Dict[
         int,
         int,
     ] = {}
 
-    # --------------------------------------------------------
-    # Restore atom properties.
-    # --------------------------------------------------------
+
+
+
 
     for atom in mol.GetAtoms():
 
@@ -386,15 +386,15 @@ def _deserialize_mol(
                 str(value),
             )
 
-        # serialization map number is temporary
+
         atom.SetAtomMapNum(0)
 
-    # --------------------------------------------------------
-    # Restore conformers.
-    #
-    # Coordinates are restored through serial_id instead of
-    # assuming RDKit preserves atom ordering during SMILES parse.
-    # --------------------------------------------------------
+
+
+
+
+
+
 
     for conf_info in conformers:
 
@@ -475,9 +475,9 @@ def _deserialize_mol(
     return mol
 
 
-# ============================================================
-# MolNode
-# ============================================================
+
+
+
 
 class MolNode:
     """
@@ -606,8 +606,8 @@ class MolNode:
             )
         )
 
-        # These will normally be refreshed after route operations,
-        # but preserving them makes copy() semantically complete.
+
+
         node.is_leaf = self.is_leaf
         node.is_root = self.is_root
 
@@ -654,9 +654,9 @@ class MolNode:
         return self.__str__()
 
 
-# ============================================================
-# RxnNode
-# ============================================================
+
+
+
 
 class RxnNode:
     """
@@ -831,9 +831,9 @@ RouteNode = Union[
 ]
 
 
-# ============================================================
-# SynthesisRoute
-# ============================================================
+
+
+
 
 class SynthesisRoute:
     """
@@ -912,9 +912,9 @@ class SynthesisRoute:
             str
         ] = None
 
-    # ========================================================
-    # Construction
-    # ========================================================
+
+
+
 
     @classmethod
     def from_smiles(
@@ -1002,14 +1002,14 @@ class SynthesisRoute:
 
         return route
 
-    # Existing code may still call this name during migration.
+
     InitializeSynthesisRouteFromSmi = (
         from_smiles
     )
 
-    # ========================================================
-    # Serialization
-    # ========================================================
+
+
+
 
     def to_dict(
         self,
@@ -1159,7 +1159,7 @@ class SynthesisRoute:
             )
         ]
 
-        # Old vector.py route files did not save this field.
+
         route.processed_smiles = (
             data.get(
                 "processed_smiles",
@@ -1195,9 +1195,9 @@ class SynthesisRoute:
             )
         )
 
-    # ========================================================
-    # Root / node access
-    # ========================================================
+
+
+
 
     def get_root_node(
         self,
@@ -1403,7 +1403,7 @@ class SynthesisRoute:
         if not siblings:
             return None
 
-        # Existing route code assumes at most one relevant sibling.
+
         return siblings[0]
 
     def iter_mol_nodes(
@@ -1424,9 +1424,9 @@ class SynthesisRoute:
             if node.is_rxn:
                 yield node
 
-    # ========================================================
-    # Graph queries
-    # ========================================================
+
+
+
 
     def backpropagation_depth(
         self,
@@ -1589,12 +1589,12 @@ class SynthesisRoute:
 
         return descendants
 
-    # ========================================================
-    # Route-location helpers
-    #
-    # These are graph queries rather than route-edit operations,
-    # so they remain in SynthesisRoute.
-    # ========================================================
+
+
+
+
+
+
 
     def locate_reference_leaf_nodes_in_route(
         self,
@@ -1653,7 +1653,7 @@ class SynthesisRoute:
                         mol_id
                     )
 
-        # deterministic de-duplication
+
         return list(
             dict.fromkeys(
                 leaf_node_ids
@@ -1742,9 +1742,9 @@ class SynthesisRoute:
             )
         )
 
-    # ========================================================
-    # Atom identity bookkeeping
-    # ========================================================
+
+
+
 
     def rebuild_atom_map_info(
         self,
@@ -1858,9 +1858,9 @@ class SynthesisRoute:
             require_complete=True
         )
 
-    # ========================================================
-    # Basic structural validation
-    # ========================================================
+
+
+
 
     def validate_topology(
         self,
@@ -1933,9 +1933,9 @@ class SynthesisRoute:
                 "must be None."
             )
 
-        # ----------------------------------------------------
-        # Edge consistency + Mol/Rxn alternation.
-        # ----------------------------------------------------
+
+
+
 
         for (
             parent_id,
@@ -1989,9 +1989,9 @@ class SynthesisRoute:
                         f"{child_id}."
                     )
 
-        # ----------------------------------------------------
-        # Connectivity and cycles.
-        # ----------------------------------------------------
+
+
+
 
         visited = set()
         active = set()
@@ -2055,9 +2055,9 @@ class SynthesisRoute:
                 f"{unreachable}"
             )
 
-        # ----------------------------------------------------
-        # Atom identity consistency.
-        # ----------------------------------------------------
+
+
+
 
         if validate_atom_map:
 
@@ -2146,9 +2146,9 @@ class SynthesisRoute:
                     "MolNode atom properties."
                 )
 
-    # ========================================================
-    # Representation
-    # ========================================================
+
+
+
 
     def __str__(
         self,
@@ -2179,9 +2179,9 @@ class SynthesisRoute:
         return self.__str__()
 
 
-# ============================================================
-# Public exports
-# ============================================================
+
+
+
 
 __all__ = [
     "MOL_INK",

@@ -42,15 +42,15 @@ class RootAtomCorrespondence:
 
     edited_to_orig_atom_idx: Dict[int, int]
 
-    # Serialization-stable persisted coordinate correspondence.
-    #
-    # RDKit atom indices are molecule-instance local and may change when a
-    # molecule is serialized to mapped SMILES and reconstructed. ROUTE_INK,
-    # in contrast, is explicitly persisted as an atom property. Therefore
-    # this mapping is the authoritative bridge for saved datasets:
-    #
-    #     edited ROUTE_INK -> original PDBBind ORIG_ATOM_IDX
-    #
+
+
+
+
+
+
+
+
+
     route_ink_to_orig_atom_idx: Dict[int, int]
 
     surviving_route_inks: Tuple[int, ...]
@@ -380,10 +380,10 @@ def build_root_atom_correspondence(
         )
     )
 
-    # A persistent ROUTE_INK denotes one physical atom lineage.  The
-    # chemical element therefore cannot change across the edit.  Check this
-    # before using shared ROUTE_INKs to reconstruct original-coordinate
-    # correspondence.
+
+
+
+
     for route_ink in surviving:
         source_atom_idx = int(
             source_index[

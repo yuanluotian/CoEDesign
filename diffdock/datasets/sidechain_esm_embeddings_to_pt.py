@@ -14,11 +14,11 @@ args = parser.parse_args()
 
 dic = {}
 
-# read text file with all sequences
+
 with open('data/pdb_2021aug02/sequences_to_id.fasta') as f:
     lines = f.readlines()
 
-# read sequences
+
 with open('data/pdb_2021aug02/useful_sequences.pkl', 'rb') as f:
     sequences = pickle.load(f)
 

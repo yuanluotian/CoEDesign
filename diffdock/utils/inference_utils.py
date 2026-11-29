@@ -53,7 +53,7 @@ def get_sequences(protein_files, protein_sequences):
 
 
 def compute_ESM_embeddings(model, alphabet, labels, sequences):
-    # settings used
+
     toks_per_batch = 4096
     repr_layers = [33]
     include = "per_tok"
@@ -102,7 +102,7 @@ def generate_ESM_structure(model, filename, sequence):
                 print('| WARNING: ran out of memory on chunk_size', chunk_size)
                 for p in model.parameters():
                     if p.grad is not None:
-                        del p.grad  # free some memory
+                        del p.grad
                 torch.cuda.empty_cache()
                 chunk_size = chunk_size // 2
                 if chunk_size > 2:
@@ -133,10 +133,10 @@ class InferenceDataset(Dataset):
         self.ligand_descriptions = ligand_descriptions
         self.protein_sequences = protein_sequences
 
-        # generate LM embeddings
+
         if lm_embeddings and (precomputed_lm_embeddings is None or precomputed_lm_embeddings[0] is None):
             print("Generating ESM language model embeddings")
-            # model_location = "esm2_t33_650M_UR50D"
+
             model_location = "/home/luotian/DiffDock-main/workdir/esm2_t33_650M_UR50D.pt"
             model, alphabet = pretrained.load_model_and_alphabet(model_location)
             model.eval()
@@ -163,7 +163,7 @@ class InferenceDataset(Dataset):
         else:
             self.lm_embeddings = precomputed_lm_embeddings
 
-        # generate structures with ESMFold
+
         if None in protein_files:
             print("generating missing structures with ESMFold")
             model = esm.pretrained.esmfold_v1()
@@ -184,13 +184,13 @@ class InferenceDataset(Dataset):
         name, protein_file, ligand_description, lm_embedding = \
             self.complex_names[idx], self.protein_files[idx], self.ligand_descriptions[idx], self.lm_embeddings[idx]
 
-        # build the pytorch geometric heterogeneous graph
+
         complex_graph = HeteroData()
         complex_graph['name'] = name
 
-        # parse the ligand, either from file or smile
+
         try:
-            mol = MolFromSmiles(ligand_description)  # check if it is a smiles or a path
+            mol = MolFromSmiles(ligand_description)
 
             if mol is not None:
                 mol = AddHs(mol)
@@ -207,11 +207,11 @@ class InferenceDataset(Dataset):
             complex_graph['success'] = False
             return complex_graph
         
-        # from rdkit import Chem
-        # complex_graph['smiles'] = Chem.MolToSmiles(mol)
+
+
 
         try:
-            # parse the receptor from the pdb file
+
             get_lig_graph_with_matching(mol, complex_graph, popsize=None, maxiter=None, matching=False, keep_original=False,
                                         num_conformers=1, remove_hs=self.remove_hs)
             

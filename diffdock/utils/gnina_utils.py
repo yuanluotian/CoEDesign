@@ -31,14 +31,14 @@ def invert_permutation(p):
     """Return an array s with which np.array_equal(arr[p][s], arr) is True.
     The array_like argument p must be some permutation of 0, 1, ..., len(p)-1.
     """
-    p = np.asanyarray(p) # in case p is a tuple, etc.
+    p = np.asanyarray(p)
     s = np.empty_like(p)
     s[p] = np.arange(p.size)
     return s
 
 
 def get_gnina_poses(args, mol, pos, orig_center, name, folder, gnina_path, thread_id=0):
-    #folder = "data/MOAD_new_test_processed" if args.split == 'test' else "data/MOAD_new_val_processed"
+
     out_dir = args.out_dir if hasattr(args, 'out_dir') else args.inference_out_dir
     rec_path = os.path.join(folder, name[:6] + '_protein_chain_removed.pdb')
     pred_lig_path = os.path.join(out_dir, f'pred_{name}_tid{thread_id}_lig.sdf')
@@ -62,7 +62,7 @@ def get_gnina_poses(args, mol, pos, orig_center, name, folder, gnina_path, threa
                 f'{gnina_path} --receptor {rec_path} --ligand "{pred_lig_path}" --minimize -o "{gnina_pred_path}"',
                 shell=True, stdout=f, stderr=f)
 
-    # print(f'gnina return code: {return_code}')
+
     try:
         gnina_mol = RemoveAllHs(read_molecule(gnina_pred_path, remove_hs=True, sanitize=True))
         gnina_minimized_ligand_pos = np.array(gnina_mol.GetConformer(0).GetPositions())

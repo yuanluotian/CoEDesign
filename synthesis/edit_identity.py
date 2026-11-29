@@ -17,9 +17,9 @@ from .route import (
 )
 
 
-# RDKit runtime properties produced by ChemicalReaction.RunReactants().
-# They are useful during reaction execution but should not become persistent
-# SynthesisRoute atom metadata.
+
+
+
 _REACTION_RUNTIME_ATOM_PROPS = (
     "old_mapno",
     "react_atom_idx",
@@ -245,8 +245,8 @@ def _clear_transient_product_atom_props(
             prop_name,
         )
 
-    # Reaction atom maps are template/execution metadata rather than the
-    # persistent atom-identity system used by SynthesisRoute.
+
+
     atom.SetAtomMapNum(0)
 
 
@@ -305,8 +305,8 @@ def propagate_product_identity(
         )
     )
 
-    # Reserve all route identities already present in the surrounding route,
-    # plus all identities reachable from the current reactants after override.
+
+
     reserved = {
         int(x)
         for x in used_route_inks
@@ -365,7 +365,7 @@ def propagate_product_identity(
     assigned_in_product = {}
     introduced_atoms = []
 
-    # First determine all ROUTE_INK assignments without mutating atom props.
+
     for atom in product.GetAtoms():
         product_atom_idx = (
             atom.GetIdx()
@@ -472,7 +472,7 @@ def propagate_product_identity(
             product_atom_idx
         ] = route_ink
 
-    # Now write the persistent identity system.
+
     for atom in product.GetAtoms():
         atom_idx = (
             atom.GetIdx()

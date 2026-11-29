@@ -55,15 +55,15 @@ def modify_conformer_torsion_angles(pos, edge_index, mask_rotate, torsion_update
         if torsion_updates[idx_edge] == 0:
             continue
         u, v = e[0], e[1]
-        # check if need to reverse the edge, v should be connected to the part that gets rotated
+
         if mask_rotate[idx_edge, u] or (not mask_rotate[idx_edge, v]):
             print("mask rotate exception")
-        #assert not mask_rotate[idx_edge, u]
-        #assert mask_rotate[idx_edge, v]
 
-        rot_vec = pos[u] - pos[v]  # convention: positive rotation if pointing inwards
 
-        rot_vec = rot_vec * torsion_updates[idx_edge] / np.linalg.norm(rot_vec) # idx_edge!
+
+        rot_vec = pos[u] - pos[v]
+
+        rot_vec = rot_vec * torsion_updates[idx_edge] / np.linalg.norm(rot_vec)
         rot_mat = R.from_rotvec(rot_vec).as_matrix()
 
         pos[mask_rotate[idx_edge]] = (pos[mask_rotate[idx_edge]] - pos[v]) @ rot_mat.T + pos[v]
@@ -78,11 +78,11 @@ def modify_conformer_torsion_angles_batch(pos, edge_index, mask_rotate, torsion_
         u, v = e[0], e[1]
 
 
-        # check if need to reverse the edge, v should be connected to the part that gets rotated
+
         assert not mask_rotate[idx_edge, u]
         assert mask_rotate[idx_edge, v]
 
-        rot_vec = pos[:, u] - pos[:, v]  # convention: positive rotation if pointing inwards
+        rot_vec = pos[:, u] - pos[:, v]
 
         rot_mat = axis_angle_to_matrix(
             rot_vec / torch.linalg.norm(rot_vec, dim=-1, keepdims=True) * torsion_updates[:, idx_edge:idx_edge + 1])
@@ -133,7 +133,7 @@ def get_dihedrals(data_list):
         c = edge_list[a][0] if edge_list[a][0] != b else edge_list[a][1]
         d = edge_list[b][0] if edge_list[b][0] != a else edge_list[b][1]
         dihedral.append((c.item(), a.item(), b.item(), d.item()))
-    # dihedral_numpy = np.asarray(dihedral)
-    # print(dihedral_numpy.shape)
+
+
     dihedral = torch.tensor(dihedral)
     return dihedral

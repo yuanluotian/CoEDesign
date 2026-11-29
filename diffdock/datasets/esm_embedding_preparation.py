@@ -36,7 +36,7 @@ def get_structure_from_file(file_path):
                     n = list(atom.get_vector())
                 if atom.name == 'C':
                     c = list(atom.get_vector())
-            if c_alpha != None and n != None and c != None:  # only append residue if it is an amino acid
+            if c_alpha != None and n != None and c != None:
                 try:
                     seq += three_to_one[residue.get_resname()]
                 except Exception as e:
@@ -83,7 +83,7 @@ elif args.dataset == 'moad':
         for i, seq in enumerate(l):
             name_to_sequence[name + '_chain_' + str(i)] = seq
 
-    # save to file
+
     with open(args.out_file, 'wb') as f:
         pickle.dump(name_to_sequence, f)
 

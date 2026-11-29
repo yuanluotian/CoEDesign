@@ -1,5 +1,5 @@
 # Copyright (c) DP Techonology, Inc. and its affiliates.
-#
+
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
@@ -67,13 +67,13 @@ class IndexDataset(KeyDataset):
     @lru_cache(maxsize=16)
     def __getitem__(self, idx):
         return (idx, )
-                # len(self.dataset[idx]['atoms']) - self.dataset[idx]['atoms'].count("H"), 
-                # len(self.dataset[idx]['edit_site']), 
-                # len(self.dataset[idx]['edit_site_mask']), 
-                # len(self.dataset[idx]['torsions']),
-                # len(self.dataset[idx]['torsion_mask']),
-                # len(self.dataset[idx]['torsion_arr0']),
-                # )
+
+
+
+
+
+
+
 
 class TensorDataset(BaseWrapperDataset):
     def __init__(
@@ -203,7 +203,7 @@ class DockingPoseV2(UnicoreTask):
         self.dictionary = dictionary
         self.pocket_dictionary = pocket_dictionary
         self.seed = args.seed
-        # add mask token
+
         self.mask_idx = dictionary.add_symbol("[MASK]", is_special=True)
         self.pocket_mask_idx = pocket_dictionary.add_symbol("[MASK]", is_special=True)
         self.activate_edit_direction = args.activate_edit_direction
@@ -441,16 +441,16 @@ class DockingPoseV2(UnicoreTask):
         state = checkpoint_utils.load_checkpoint_to_cpu("/home/luotian/data/CoeDesign/checkpoints/1114_unimol_without_finetune_pair_encoder/checkpoint_best.pt")
         model.load_state_dict(state["model"], strict=False)
 
-        # if args.finetune_mol_model is not None:
-        #     print("load pretrain model weight from...", args.finetune_mol_model)
-        #     state = checkpoint_utils.load_checkpoint_to_cpu(
-        #         args.finetune_mol_model, 
-        #     )
-        #     model.mol_model.load_state_dict(state["model"], strict=False)
-        # if args.finetune_pocket_model is not None:
-        #     print("load pretrain model weight from...", args.finetune_pocket_model)
-        #     state = checkpoint_utils.load_checkpoint_to_cpu(
-        #         args.finetune_pocket_model, 
-        #     )
-        #     model.pocket_model.load_state_dict(state["model"], strict=False)
+
+
+
+
+
+
+
+
+
+
+
+
         return model

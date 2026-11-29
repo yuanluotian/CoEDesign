@@ -239,8 +239,8 @@ def _candidate_orders(
         yield base
         return
 
-    # Current route data are overwhelmingly unary/binary. Keep a guard to
-    # avoid accidental factorial explosion for unexpected templates.
+
+
     if n_reactants > 3:
         raise ValueError(
             "try_all_orders=True is limited to <=3 reactants; "
@@ -328,21 +328,21 @@ def run_forward_reaction(
             )
 
         except Exception:
-            # A reactant ordering that does not match the SMARTS should not
-            # prevent trying the remaining deterministic permutations.
+
+
             continue
 
         for product_tuple in (
             raw_outcomes
         ):
 
-            # A forward SMARTS may contain multiple product templates,
-            # e.g. the desired synthetic product plus a leaving-group or
-            # salt product. SynthesisRoute still stores one product MolNode,
-            # so expose EACH product component as an independent candidate.
-            #
-            # The route-editing layer will identify the chemically relevant
-            # component using reaction-center / cross-reactant lineage.
+
+
+
+
+
+
+
             for product_raw in product_tuple:
 
                 product = Chem.Mol(
@@ -378,10 +378,10 @@ def run_forward_reaction(
                     )
                 )
 
-                # Product chemistry alone is not enough for route editing:
-                # the same product can arise from different matched atoms.
-                # Preserve provenance-distinct outcomes because ROUTE_INK
-                # propagation and reaction-center anchoring depend on it.
+
+
+
+
                 dedup_key = (
                     product_smiles,
                     tuple(

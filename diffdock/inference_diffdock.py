@@ -29,13 +29,13 @@ if __name__=="__main__":
         return data
     
     parser = argparse.ArgumentParser()
-    parser.add_argument("--device", type=int, default=0) # 0
-    parser.add_argument("--diffdock-checkpoint", type=str) # /home/luotian/data/HelixSyn/diffdock
-    parser.add_argument("--protein-file", type=str) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
-    parser.add_argument("--inp-pkl", type=str) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
-    parser.add_argument("--ret-dir", type=str) # /home/luotian/HelixSyn_v2/tmp
-    parser.add_argument("--inference-steps", type=int, default=20) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
-    parser.add_argument("--n-confs", type=int, default=10) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
+    parser.add_argument("--device", type=int, default=0)
+    parser.add_argument("--diffdock-checkpoint", type=str)
+    parser.add_argument("--protein-file", type=str)
+    parser.add_argument("--inp-pkl", type=str)
+    parser.add_argument("--ret-dir", type=str)
+    parser.add_argument("--inference-steps", type=int, default=20)
+    parser.add_argument("--n-confs", type=int, default=10)
     parser.add_argument("--esm-dir", default="checkpoints/protein_esm")
     opt = parser.parse_args()
 
@@ -44,7 +44,7 @@ if __name__=="__main__":
     from diffdock.utils.utils import get_model, crop_beyond
     from diffdock.utils.diffusion_utils import set_time, modify_conformer_batch
     from diffdock.utils.diffusion_utils import t_to_sigma as t_to_sigma_compl, get_t_schedule
-    # from inference_utils import InferenceDataset
+
     from diffdock.datasets.process_mols import read_molecule, get_lig_graph_with_matching, moad_extract_receptor_structure, write_mol_with_coords
 
     class InferenceDataset(Dataset):
@@ -82,34 +82,34 @@ if __name__=="__main__":
             name, protein_file, ligand_description, lm_embedding = \
                 self.complex_names[idx], self.protein_file, self.ligand_descriptions[idx], self.protein_lm_embeddings
 
-            # build the pytorch geometric heterogeneous graph
+
             complex_graph = HeteroData()
             complex_graph['name'] = name
 
-            # parse the ligand, either from file or smile
-            try:
-                # mol = MolFromSmiles(ligand_description)  # check if it is a smiles or a path
 
-                # if mol is not None:
-                #     mol = AddHs(mol)
-                #     generate_conformer(mol)
-                # else:
+            try:
+
+
+
+
+
+
                 mol = read_molecule(ligand_description, remove_hs=False, sanitize=True)
                 if mol is None:
                     raise Exception('RDKit could not read the molecule ', ligand_description)
-                # mol.RemoveAllConformers()
+
                 mol = AddHs(mol)
-                # generate_conformer(mol)
+
             except Exception as e:
                 print('Failed to read molecule ', ligand_description, ' We are skipping it. The reason is the exception: ', e)
                 complex_graph['success'] = False
                 return complex_graph
             
-            # from rdkit import Chem
-            # complex_graph['smiles'] = Chem.MolToSmiles(mol)
+
+
 
             try:
-                # parse the receptor from the pdb file
+
                 get_lig_graph_with_matching(mol, complex_graph, popsize=None, maxiter=None, matching=False, keep_original=False,
                                             num_conformers=1, remove_hs=self.remove_hs)
                 
@@ -131,16 +131,16 @@ if __name__=="__main__":
                 complex_graph['success'] = False
                 return complex_graph
             
-            # protein_center = torch.mean(complex_graph['receptor'].pos, dim=0, keepdim=True)
-            # complex_graph['receptor'].pos -= protein_center
-            # if self.all_atoms:
-            #     complex_graph['atom'].pos -= protein_center
 
-            # ligand_center = torch.mean(complex_graph['ligand'].pos, dim=0, keepdim=True)
-            # complex_graph['ligand'].pos -= ligand_center
 
-            # complex_graph.original_center = protein_center
-            # complex_graph.original_lig_center = ligand_center
+
+
+
+
+
+
+
+
             complex_graph.mol = mol
             complex_graph['success'] = True
             return complex_graph
@@ -191,7 +191,7 @@ if __name__=="__main__":
                     tr_sigma, rot_sigma, tor_sigma = t_to_sigma(t_tr, t_rot, t_tor)
 
                     if hasattr(model_args, 'crop_beyond') and model_args.crop_beyond is not None:
-                        #print('Cropping beyond', tr_sigma * 3 + model_args.crop_beyond, 'for score model')
+
                         mod_complex_graph_batch = copy.deepcopy(complex_graph_batch).to_data_list()
                         for batch in mod_complex_graph_batch:
                             crop_beyond(batch, tr_sigma * 3 + model_args.crop_beyond, model_args.all_atoms)
@@ -213,8 +213,8 @@ if __name__=="__main__":
                         if isinstance(name, list):
                             name = name[0]
 
-                        # Set the nan values to a small value, just want to disturb slightly
-                        # Hopefully won't get nan the next iteration
+
+
                         tr_score.nan_to_num_(nan=(eps := 0.01*torch.nanmean(tr_score.abs())), posinf=eps, neginf=-eps)
                         rot_score.nan_to_num_(nan=(eps := 0.01*torch.nanmean(rot_score.abs())), posinf=eps, neginf=-eps)
                         tor_score.nan_to_num_(nan=(eps := 0.01*torch.nanmean(tor_score.abs())), posinf=eps, neginf=-eps)
@@ -274,7 +274,7 @@ if __name__=="__main__":
                         tor_sigma_data = np.exp(temp_sigma_data[2] * np.log(model_args.tor_sigma_max) + (1 - temp_sigma_data[2]) * np.log(model_args.tor_sigma_min))
                         lambda_tor = (tor_sigma_data + tor_sigma) / (tor_sigma_data + tor_sigma / temp_sampling[2])
                         tor_perturb = (tor_g ** 2 * dt_tor * (lambda_tor + temp_sampling[2] * temp_psi[2] / 2) * tor_score + tor_g * np.sqrt(dt_tor * (1 + temp_psi[2])) * tor_z)
-                    # Apply noise
+
                     complex_graph_batch['ligand'].pos = \
                         modify_conformer_batch(complex_graph_batch['ligand'].pos, complex_graph_batch, tr_perturb, rot_perturb,
                                             tor_perturb if not model_args.no_torsion else None, mask_rotate)
@@ -348,12 +348,12 @@ if __name__=="__main__":
     with open('{}/score_model/model_parameters.yml'.format(opt.diffdock_checkpoint)) as f:
         score_model_args = Namespace(**yaml.full_load(f))
 
-    # print(score_model_args)
+
 
     with open('{}/confidence_model/model_parameters.yml'.format(opt.diffdock_checkpoint)) as f:
         confidence_args = Namespace(**yaml.full_load(f))
 
-    # print(confidence_args)
+
 
     device = torch.device(opt.device)
 
@@ -362,10 +362,10 @@ if __name__=="__main__":
         print("No input ligand file")
         exit()
 
-    # complex_name_list = ["1a0q", "1a0q_custom"]
-    # # protein_path_list = ["/home/luotian/DiffDock-main/data/1a0q/1a0q_protein_processed.pdb", "/home/luotian/DiffDock-main/data/1a0q/1a0q_protein_processed.pdb"]
-    # # protein_sequence_list = [None, None]
-    # ligand_description_list = ["/home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_ligand.sdf", "/home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_ligand.sdf"]
+
+
+
+
 
     test_dataset = InferenceDataset(complex_names=complex_name_list, protein_file=opt.protein_file,
                                     ligand_descriptions=ligand_description_list, 
@@ -410,17 +410,17 @@ if __name__=="__main__":
 
     for idx, orig_complex_graph in tqdm(enumerate(test_loader)):
         try:
-            # assert not orig_complex_graph.success[0]
+
             confidence_complex_graph = confidence_test_dataset[idx]
-            # assert not confidence_complex_graph.success
+
             confidence_data_list = [copy.deepcopy(confidence_complex_graph) for _ in range(N)]
             data_list = [copy.deepcopy(orig_complex_graph) for _ in range(N)]
 
-            # to replace
 
-            # randomize_position(data_list, score_model_args.no_torsion, False, score_model_args.tr_sigma_max,
-            #                     initial_noise_std_proportion=1.4601642460337794,
-            #                     choose_residue=False)
+
+
+
+
             
             lig = orig_complex_graph.mol[0]
             
@@ -437,10 +437,10 @@ if __name__=="__main__":
                                             temp_sigma_data=[0.9299802531572672, 0.7464326999906034,
                                                             0.6943254174849822])
 
-            # ligand_pos = np.asarray([complex_graph['ligand'].pos.cpu().numpy() + orig_complex_graph.original_center.cpu().numpy() for complex_graph in data_list])
+
             ligand_pos = np.asarray([complex_graph['ligand'].pos.cpu().numpy() for complex_graph in data_list])
 
-            # reorder predictions based on confidence output
+
             if confidence is not None and isinstance(confidence_args.rmsd_classification_cutoff, list):
                 confidence = confidence[:, 0]
 
@@ -456,7 +456,7 @@ if __name__=="__main__":
 
             lig_features = torch.stack(lig_features)
 
-            # save predictions
+
             write_dir = opt.ret_dir
             for rank, (pos, _trajectory) in enumerate(zip(ligand_pos, trajectory)):
                 mol_pred = copy.deepcopy(lig)
@@ -465,7 +465,7 @@ if __name__=="__main__":
                     write_mol_with_coords(mol_pred, pos, os.path.join(write_dir, '{}_rank_0.sdf'.format(complex_name_list[idx])))
                     torch.save(lig_features, os.path.join(write_dir, '{}_rank_0_features.pt'.format(complex_name_list[idx])))
                     save_pickle(_trajectory, os.path.join(write_dir, '{}_rank_0_trajectory.pkl'.format(complex_name_list[idx])))
-                # write_mol_with_coords(mol_pred, pos, os.path.join(write_dir, f'rank{rank+1}_confidence{confidence[rank]:.2f}.sdf'))
+
             print("{} {} diffdock inference success".format(idx, complex_name_list[idx]))
         except:
             continue

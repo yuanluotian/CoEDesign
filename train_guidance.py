@@ -231,7 +231,7 @@ def argument_parser():
     parser = argparse.ArgumentParser()
     parser.add_argument("--index", type=Path, required=True)
     parser.add_argument("--loader-root", type=Path, default=Path("/data/coedesign/dataset_curation/src"))
-    parser.add_argument("--checkpoint-root", type=Path, default=Path("/data/coedesign/CoEDesign/checkpoints"))
+    parser.add_argument("--checkpoint-root", type=Path, default=Path(__file__).resolve().parent / "checkpoints")
     parser.add_argument("--protein-pattern", default="/data/coedesign/dataset_curation/data/external/pdbbind_2020_crystal_docking/{pdb_id}/{pdb_id}_protein.pdb")
     parser.add_argument("--project-root", type=Path, default=Path(__file__).resolve().parent)
     parser.add_argument("--output", type=Path, required=True)
@@ -286,8 +286,8 @@ def main():
     runtime = DiffDockRuntime(checkpoint_root=args.checkpoint_root, device=args.feature_device)
     runtime.model.eval().requires_grad_(False)
     unimol = UniMolDockingV2FeatureExtractor(
-        checkpoint_path=args.checkpoint_root / "unimol_docking_v2_240517.pt",
-        dictionary_dir=args.checkpoint_root / "unimol_dicts",
+        checkpoint_path=args.checkpoint_root / "Uni-Mol-Docking-V2/unimol_docking_v2_240517.pt",
+        dictionary_dir=args.checkpoint_root / "Uni-Mol-Docking-V2/unimol_dicts",
         source_dir=args.project_root / "unimol",
         device=args.feature_device,
         pocket_radius=args.pocket_radius,
@@ -315,7 +315,7 @@ def main():
             datasets[split].rows = datasets[split].rows[:limit]
     if not datasets["train"] or not datasets["val"]:
         raise ValueError("Train and val must both have samples")
-    # Online features run inside this one process. No parallel DataLoader workers.
+
     loaders = {
         split: DataLoader(
             dataset, batch_size=args.batch_size, shuffle=False,

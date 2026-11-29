@@ -1,6 +1,6 @@
 from __future__ import annotations
-# DiffDock sum/mean compatibility based on PyG native scatter.
-# No torch_scatter import or compiled extension required.
+
+
 from torch_geometric.utils import scatter as _pyg_scatter
 
 

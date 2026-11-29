@@ -69,7 +69,7 @@ class UnimolConfGModel(BaseUnicoreModel):
 
         def fill_attn_mask(attn_mask, padding_mask, fill_val=float("-inf")):
             if attn_mask is not None and padding_mask is not None:
-                # merge key_padding_mask and attn_mask
+
                 attn_mask = attn_mask.view(x.size(0), -1, seq_len, seq_len)
                 attn_mask.masked_fill_(
                     padding_mask.unsqueeze(1).unsqueeze(2).to(torch.bool),

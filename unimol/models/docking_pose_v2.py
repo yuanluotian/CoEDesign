@@ -216,11 +216,11 @@ class DockingPoseV2Model(BaseUnicoreModel):
             pocket_sz = pocket_encoder_rep.size(1)
             cross_distance_mask, distance_mask, coord_mask = calc_mask(mol_atom_mask, pocket_atom_mask)
 
-            concat_rep = torch.cat([mol_encoder_rep, pocket_encoder_rep], dim=-2) # [batch, mol_sz+pocket_sz, hidden_dim]
-            concat_mask = torch.cat([mol_padding_mask, pocket_padding_mask], dim=-1)   # [batch, mol_sz+pocket_sz]
+            concat_rep = torch.cat([mol_encoder_rep, pocket_encoder_rep], dim=-2)
+            concat_mask = torch.cat([mol_padding_mask, pocket_padding_mask], dim=-1)
             attn_bs = mol_graph_attn_bias.size(0)
 
-            concat_attn_bias = torch.zeros(attn_bs, mol_sz+pocket_sz, mol_sz+pocket_sz).type_as(concat_rep)  # [batch, mol_sz+pocket_sz, mol_sz+pocket_sz]
+            concat_attn_bias = torch.zeros(attn_bs, mol_sz+pocket_sz, mol_sz+pocket_sz).type_as(concat_rep)
             concat_attn_bias[:,:mol_sz,:mol_sz] = mol_encoder_pair_rep.permute(0, 3, 1, 2).reshape(-1, mol_sz, mol_sz).contiguous()
             concat_attn_bias[:,-pocket_sz:,-pocket_sz:] = pocket_encoder_pair_rep.permute(0, 3, 1, 2).reshape(-1, pocket_sz, pocket_sz).contiguous()
 
@@ -247,27 +247,27 @@ class DockingPoseV2Model(BaseUnicoreModel):
                                     mol_pocket_pair_decoder_rep,
                                     mol_decoder.unsqueeze(-2).repeat(1, 1, pocket_sz, 1), 
                                     pocket_decoder.unsqueeze(-3).repeat(1, mol_sz, 1, 1), 
-                                    ], dim=-1)   # [batch, mol_sz, pocket_sz, 4*hidden_size]
+                                    ], dim=-1)
             
         if self.finetune_pair_encoder:
 
-            cross_distance_predict = F.elu(self.cross_distance_project(cross_rep).squeeze(-1)) + 1.0  # batch, mol_sz, pocket_sz
+            cross_distance_predict = F.elu(self.cross_distance_project(cross_rep).squeeze(-1)) + 1.0
 
             holo_encoder_pair_rep = torch.cat([
                                     mol_pair_decoder_rep,
                                     mol_decoder.unsqueeze(-2).repeat(1, 1, mol_sz, 1), 
-                                    ], dim=-1) # [batch, mol_sz, mol_sz, 3*hidden_size]
-            holo_distance_predict = self.holo_distance_project(holo_encoder_pair_rep)  # batch, mol_sz, mol_sz
+                                    ], dim=-1)
+            holo_distance_predict = self.holo_distance_project(holo_encoder_pair_rep)
 
             mol_src_coord_update = dock_with_gradient(mol_src_coord, pocket_src_coord, cross_distance_predict, holo_distance_predict, cross_distance_mask, distance_mask)
 
             num_types = len(self.mol_dictionary) + len(self.pocket_dictionary)
-            node_input = torch.concat([mol_src_tokens, pocket_src_tokens + len(self.mol_dictionary)], dim=1) # [batch, mol_sz+pocket_sz]
+            node_input = torch.concat([mol_src_tokens, pocket_src_tokens + len(self.mol_dictionary)], dim=1)
             concat_edge_type = node_input.unsqueeze(-1) * num_types + node_input.unsqueeze(-2)
 
             def coord_decoder(mol_src_coord_update):
 
-                concat_coord = torch.cat([mol_src_coord_update, pocket_src_coord], dim=1) # [batch, mol_sz+pocket_sz, 3]
+                concat_coord = torch.cat([mol_src_coord_update, pocket_src_coord], dim=1)
                 concat_distance = (concat_coord.unsqueeze(1) - concat_coord.unsqueeze(2)).norm(dim=-1)
                 concat_attn_bias = get_dist_features(concat_distance, concat_edge_type, 'concat')
                 concat_outputs = self.coord_decoder(decoder_rep, padding_mask=concat_mask, attn_mask=concat_attn_bias)
@@ -281,7 +281,7 @@ class DockingPoseV2Model(BaseUnicoreModel):
                 attn_probs = self.coord_delta_project(delta_decoder_rep)
                 coord_update = delta_pos / atom_num * attn_probs
                 coord_update = torch.sum(coord_update, dim=2)
-                mol_src_coord_update = mol_src_coord_update + coord_update #* 10
+                mol_src_coord_update = mol_src_coord_update + coord_update
 
                 return mol_src_coord_update, coord_decoder_rep
 
@@ -303,23 +303,23 @@ class DockingPoseV2Model(BaseUnicoreModel):
 
             with torch.no_grad():
 
-                cross_distance_predict = F.elu(self.cross_distance_project(cross_rep).squeeze(-1)) + 1.0  # batch, mol_sz, pocket_sz
+                cross_distance_predict = F.elu(self.cross_distance_project(cross_rep).squeeze(-1)) + 1.0
 
                 holo_encoder_pair_rep = torch.cat([
                                         mol_pair_decoder_rep,
                                         mol_decoder.unsqueeze(-2).repeat(1, 1, mol_sz, 1), 
-                                        ], dim=-1) # [batch, mol_sz, mol_sz, 3*hidden_size]
-                holo_distance_predict = self.holo_distance_project(holo_encoder_pair_rep)  # batch, mol_sz, mol_sz
+                                        ], dim=-1)
+                holo_distance_predict = self.holo_distance_project(holo_encoder_pair_rep)
 
                 mol_src_coord_update = dock_with_gradient(mol_src_coord, pocket_src_coord, cross_distance_predict, holo_distance_predict, cross_distance_mask, distance_mask)
 
                 num_types = len(self.mol_dictionary) + len(self.pocket_dictionary)
-                node_input = torch.concat([mol_src_tokens, pocket_src_tokens + len(self.mol_dictionary)], dim=1) # [batch, mol_sz+pocket_sz]
+                node_input = torch.concat([mol_src_tokens, pocket_src_tokens + len(self.mol_dictionary)], dim=1)
                 concat_edge_type = node_input.unsqueeze(-1) * num_types + node_input.unsqueeze(-2)
 
                 def coord_decoder(mol_src_coord_update):
 
-                    concat_coord = torch.cat([mol_src_coord_update, pocket_src_coord], dim=1) # [batch, mol_sz+pocket_sz, 3]
+                    concat_coord = torch.cat([mol_src_coord_update, pocket_src_coord], dim=1)
                     concat_distance = (concat_coord.unsqueeze(1) - concat_coord.unsqueeze(2)).norm(dim=-1)
                     concat_attn_bias = get_dist_features(concat_distance, concat_edge_type, 'concat')
                     concat_outputs = self.coord_decoder(decoder_rep, padding_mask=concat_mask, attn_mask=concat_attn_bias)
@@ -333,7 +333,7 @@ class DockingPoseV2Model(BaseUnicoreModel):
                     attn_probs = self.coord_delta_project(delta_decoder_rep)
                     coord_update = delta_pos / atom_num * attn_probs
                     coord_update = torch.sum(coord_update, dim=2)
-                    mol_src_coord_update = mol_src_coord_update + coord_update #* 10
+                    mol_src_coord_update = mol_src_coord_update + coord_update
 
                     return mol_src_coord_update, coord_decoder_rep
 
@@ -353,14 +353,14 @@ class DockingPoseV2Model(BaseUnicoreModel):
 
         __embeds = coord_decoder_rep.mean(dim=1)
         ___embeds = coord_decoder_rep
-        # print(__embeds.shape)
-        # print(___embeds.shape)
-        # print(cross_rep.mean(dim=1).mean(dim=1).shape)
-        # print(cross_rep.mean(dim=2).shape)
-        # exit()
 
-        # __embeds = cross_rep.mean(dim=1).mean(dim=1)
-        # ___embeds = cross_rep.mean(dim=2)
+
+
+
+
+
+
+
 
         if self.activate_edit_direction:
             direction_logits = self.edit_direction_project(__embeds)
@@ -429,8 +429,8 @@ def calc_mask(mol_padding_mask, pocket_padding_mask):
 
 
 def scoring_function(predict_coords, pocket_coords, distance_predict, holo_distance_predict, cross_distance_mask, distance_mask, dist_threshold=4.5):
-    dist = torch.norm(predict_coords.unsqueeze(-2) - pocket_coords.unsqueeze(-3), dim=-1)   # bs, mol_sz, pocket_sz
-    holo_dist = torch.norm(predict_coords.unsqueeze(-2) - predict_coords.unsqueeze(-3), dim=-1) # bs, mol_sz, mol_sz
+    dist = torch.norm(predict_coords.unsqueeze(-2) - pocket_coords.unsqueeze(-3), dim=-1)
+    holo_dist = torch.norm(predict_coords.unsqueeze(-2) - predict_coords.unsqueeze(-3), dim=-1)
 
     cross_distance_mask = (distance_predict < dist_threshold) & cross_distance_mask
     cross_dist_score = ((dist[cross_distance_mask] - distance_predict[cross_distance_mask])**2).mean()

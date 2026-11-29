@@ -15,7 +15,7 @@ from diffdock.utils.logging_utils import get_logger
 
 def randomize_position(data_list, no_torsion, no_random, tr_sigma_max, pocket_knowledge=False, pocket_cutoff=7,
                        initial_noise_std_proportion=-1.0, choose_residue=False):
-    # in place modification of the list
+
     center_pocket = data_list[0]['receptor'].pos.mean(dim=0)
     if pocket_knowledge:
         complex = data_list[0]
@@ -29,12 +29,12 @@ def randomize_position(data_list, no_torsion, no_random, tr_sigma_max, pocket_kn
             center_pocket = complex['receptor'].pos[torch.argmin(torch.min(d, dim=1)[0])]
 
     if not no_torsion:
-        # randomize torsion angles
+
         for complex_graph in data_list:
-            # print(complex_graph['ligand'].edge_mask.sum())
-            # print(complex_graph['smiles'])
+
+
             torsion_updates = np.random.uniform(low=-np.pi, high=np.pi, size=complex_graph['ligand'].edge_mask.sum())
-            # print(torsion_updates)
+
             complex_graph['ligand'].pos = \
                 modify_conformer_torsion_angles(complex_graph['ligand'].pos,
                                                 complex_graph['ligand', 'ligand'].edge_index.T[
@@ -42,13 +42,13 @@ def randomize_position(data_list, no_torsion, no_random, tr_sigma_max, pocket_kn
                                                 complex_graph['ligand'].mask_rotate[0], torsion_updates)
 
     for complex_graph in data_list:
-        # randomize position
+
         molecule_center = torch.mean(complex_graph['ligand'].pos, dim=0, keepdim=True)
         random_rotation = torch.from_numpy(R.random().as_matrix()).float()
         complex_graph['ligand'].pos = (complex_graph['ligand'].pos - molecule_center) @ random_rotation.T + center_pocket
-        # base_rmsd = np.sqrt(np.sum((complex_graph['ligand'].pos.cpu().numpy() - orig_complex_graph['ligand'].pos.numpy()) ** 2, axis=1).mean())
 
-        if not no_random:  # note for now the torsion angles are still randomised
+
+        if not no_random:
             if choose_residue:
                 idx = random.randint(0, len(complex_graph['receptor'].pos)-1)
                 tr_update = torch.normal(mean=complex_graph['receptor'].pos[idx:idx+1], std=0.01)
@@ -56,7 +56,7 @@ def randomize_position(data_list, no_torsion, no_random, tr_sigma_max, pocket_kn
                 std_rec = torch.sqrt(torch.mean(torch.sum(complex_graph['receptor'].pos ** 2, dim=1)))
                 tr_update = torch.normal(mean=0, std=std_rec * initial_noise_std_proportion / 1.73, size=(1, 3))
             else:
-                # if initial_noise_std_proportion < 0.0, we use the tr_sigma_max multiplied by -initial_noise_std_proportion
+
                 tr_update = torch.normal(mean=0, std=-initial_noise_std_proportion * tr_sigma_max, size=(1, 3))
             complex_graph['ligand'].pos += tr_update
 
@@ -105,7 +105,7 @@ def sampling(data_list, model, inference_steps, tr_schedule, rot_schedule, tor_s
                 tr_sigma, rot_sigma, tor_sigma = t_to_sigma(t_tr, t_rot, t_tor)
 
                 if hasattr(model_args, 'crop_beyond') and model_args.crop_beyond is not None:
-                    #print('Cropping beyond', tr_sigma * 3 + model_args.crop_beyond, 'for score model')
+
                     mod_complex_graph_batch = copy.deepcopy(complex_graph_batch).to_data_list()
                     for batch in mod_complex_graph_batch:
                         crop_beyond(batch, tr_sigma * 3 + model_args.crop_beyond, model_args.all_atoms)
@@ -127,8 +127,8 @@ def sampling(data_list, model, inference_steps, tr_schedule, rot_schedule, tor_s
                     logger.warning(f"Complex {name} Batch {batch_id+1} Inference Iteration {t_idx}: "
                                    f"{num_nans} / {mean_scores.numel()} samples failed")
 
-                    # Set the nan values to a small value, just want to disturb slightly
-                    # Hopefully won't get nan the next iteration
+
+
                     tr_score.nan_to_num_(nan=(eps := 0.01*torch.nanmean(tr_score.abs())), posinf=eps, neginf=-eps)
                     rot_score.nan_to_num_(nan=(eps := 0.01*torch.nanmean(rot_score.abs())), posinf=eps, neginf=-eps)
                     tor_score.nan_to_num_(nan=(eps := 0.01*torch.nanmean(tor_score.abs())), posinf=eps, neginf=-eps)
@@ -188,7 +188,7 @@ def sampling(data_list, model, inference_steps, tr_schedule, rot_schedule, tor_s
                     tor_sigma_data = np.exp(temp_sigma_data[2] * np.log(model_args.tor_sigma_max) + (1 - temp_sigma_data[2]) * np.log(model_args.tor_sigma_min))
                     lambda_tor = (tor_sigma_data + tor_sigma) / (tor_sigma_data + tor_sigma / temp_sampling[2])
                     tor_perturb = (tor_g ** 2 * dt_tor * (lambda_tor + temp_sampling[2] * temp_psi[2] / 2) * tor_score + tor_g * np.sqrt(dt_tor * (1 + temp_psi[2])) * tor_z)
-                # Apply noise
+
                 complex_graph_batch['ligand'].pos = \
                     modify_conformer_batch(complex_graph_batch['ligand'].pos, complex_graph_batch, tr_perturb, rot_perturb,
                                            tor_perturb if not model_args.no_torsion else None, mask_rotate)

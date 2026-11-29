@@ -9,9 +9,9 @@ import numpy as np
 import torch
 import yaml
 from rdkit import Chem
-# from rdkit.Chem import RemoveHs, MolToPDBFile
+
 from torch import nn, Tensor
-# DataParallel is imported only when parallel inference is requested
+
 from torch_geometric.utils import degree, subgraph
 
 from diffdock.models.aa_model import AAModel
@@ -59,7 +59,7 @@ def remove_all_hs(mol):
 
 
 def read_strings_from_txt(path):
-    # every line will be one element of the returned list
+
     with open(path) as file:
         lines = file.readlines()
         return [line.rstrip() for line in lines]
@@ -123,7 +123,7 @@ def save_yaml_file(path, content):
 
 def unfreeze_layer(model):
     for name, child in (model.named_children()):
-        #print(name, child.parameters())
+
         for param in child.parameters():
             param.requires_grad = True
 
@@ -392,7 +392,7 @@ def crop_beyond(complex_graph, cutoff, all_atoms):
     residues_to_keep = torch.any(torch.sum((ligand_pos.unsqueeze(0) - receptor_pos.unsqueeze(1)) ** 2, -1) < cutoff ** 2, dim=1)
 
     if all_atoms:
-        #print(complex_graph['atom'].x.shape, complex_graph['atom'].pos.shape, complex_graph['atom', 'atom_rec_contact', 'receptor'].edge_index.shape)
+
         atom_to_res_mapping = complex_graph['atom', 'atom_rec_contact', 'receptor'].edge_index[1]
         atoms_to_keep = residues_to_keep[atom_to_res_mapping]
         rec_remapper = (torch.cumsum(residues_to_keep.long(), dim=0) - 1)
@@ -411,4 +411,4 @@ def crop_beyond(complex_graph, cutoff, all_atoms):
         complex_graph['atom', 'atom_contact', 'atom'].edge_index = subgraph(atoms_to_keep, complex_graph['atom', 'atom_contact', 'atom'].edge_index, relabel_nodes=True)[0]
         complex_graph['atom', 'atom_rec_contact', 'receptor'].edge_index = atom_res_edge_index
 
-    #print("cropped", 1-torch.mean(residues_to_keep.float()), 'residues', 1-torch.mean(atoms_to_keep.float()), 'atoms')
+

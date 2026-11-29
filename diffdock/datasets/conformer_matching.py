@@ -35,7 +35,7 @@ def optimize_rotatable_bonds(mol, true_mol, rotatable_bonds, probe_id=-1, ref_id
     bounds = (min_bound, max_bound)
     bounds = list(zip(bounds[0], bounds[1]))
 
-    # Optimize conformations
+
     result = differential_evolution(opt.score_conformation, bounds,
                                     maxiter=maxiter, popsize=popsize,
                                     mutation=mutation, recombination=recombination, disp=False, seed=seed)

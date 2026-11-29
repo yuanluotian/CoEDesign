@@ -10,10 +10,10 @@ from pose.diffdock_runtime import DiffDockRuntime
 from pose.evolution import evolve_binding_pose
 
 
-CHECKPOINT_ROOT = Path("/data/coedesign/CoEDesign/checkpoints")
+CHECKPOINT_ROOT = Path(__file__).resolve().parent / "checkpoints"
 PROTEIN_PATH = None
 LIGAND_PATH = None
-OUTPUT_DIR = Path("/data/CoEDesign/outputs/pose")
+OUTPUT_DIR = Path(__file__).resolve().parent / "outputs/pose"
 DEVICE = "cuda:0"
 SEED = 42
 SAMPLING_STEPS = 20
@@ -81,14 +81,14 @@ def main():
 
     checkpoints = Path(args.checkpoint_root).expanduser().resolve()
     for filename in (
-        checkpoints / "score_model" / "model_parameters.yml",
-        checkpoints / "score_model" / "best_ema_inference_epoch_model.pt",
+        checkpoints / "DiffDock-L/score_model" / "model_parameters.yml",
+        checkpoints / "DiffDock-L/score_model" / "best_ema_inference_epoch_model.pt",
     ):
         print(f"{'OK' if filename.is_file() else 'MISSING'} {filename}")
         if not filename.is_file():
             raise FileNotFoundError(filename)
-    print(f"ESM model: {checkpoints / 'esm2_t33_650M_UR50D.pt'}")
-    print(f"ESM cache directory: {checkpoints / 'protein_esm'}")
+    print(f"ESM model: {checkpoints / 'ESM-2/esm2_t33_650M_UR50D.pt'}")
+    print(f"ESM cache directory: {checkpoints / 'ESM-2/protein_esm'}")
     if args.check_only:
         return
     if args.protein is None or args.ligand is None:

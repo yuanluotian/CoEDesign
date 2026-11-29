@@ -3,7 +3,7 @@ from argparse import ArgumentParser,FileType
 
 def parse_train_args():
 
-    # General arguments
+
     parser = ArgumentParser()
     parser.add_argument('--config', type=FileType(mode='r'), default=None)
     parser.add_argument('--log_dir', type=str, default='workdir/test_score', help='Folder in which to save model and logs')
@@ -39,7 +39,7 @@ def parse_train_args():
     parser.add_argument('--double_val', action='store_true', default=False, help='')
     parser.add_argument('--combined_training', action='store_true', default=False, help='')
 
-    # Training arguments
+
     parser.add_argument('--n_epochs', type=int, default=400, help='Number of epochs for training')
     parser.add_argument('--batch_size', type=int, default=32, help='Batch size')
     parser.add_argument('--scheduler', type=str, default=None, help='LR scheduler')
@@ -53,8 +53,8 @@ def parse_train_args():
     parser.add_argument('--use_ema', action='store_true', default=False, help='Whether or not to use ema for the model weights')
     parser.add_argument('--ema_rate', type=float, default=0.999, help='decay rate for the exponential moving average model parameters ')
 
-    # Dataset
-    parser.add_argument('--limit_complexes', type=int, default=5, help='If positive, the number of training and validation complexes is capped') # TODO change
+
+    parser.add_argument('--limit_complexes', type=int, default=5, help='If positive, the number of training and validation complexes is capped')
     parser.add_argument('--all_atoms', action='store_true', default=False, help='Whether to use the all atoms model')
     parser.add_argument('--chain_cutoff', type=float, default=None, help='Cutoff on whether to include non-interacting chains')
     parser.add_argument('--receptor_radius', type=float, default=30, help='Cutoff on distances for receptor edges')
@@ -85,7 +85,7 @@ def parse_train_args():
     parser.add_argument('--triple_training', action='store_true', default=False, help='')
     parser.add_argument('--crop_beyond', type=float, default=20, help='')
 
-    # Diffusion
+
     parser.add_argument('--tr_weight', type=float, default=0.33, help='Weight of translation loss')
     parser.add_argument('--rot_weight', type=float, default=0.33, help='Weight of rotation loss')
     parser.add_argument('--tor_weight', type=float, default=0.33, help='Weight of torsional loss')
@@ -103,7 +103,7 @@ def parse_train_args():
     parser.add_argument('--bootstrap_beta', type=float, default=1, help='Beta parameter of beta distribution for sampling t in bootstrapping')
     parser.add_argument('--bootstrap_tmin', type=float, default=0, help='')
 
-    # Model
+
     parser.add_argument('--num_conv_layers', type=int, default=2, help='Number of interaction layers')
     parser.add_argument('--max_radius', type=float, default=5.0, help='Radius cutoff for geometric graph')
     parser.add_argument('--scale_by_sigma', action='store_true', default=True, help='Whether to normalise the score')
@@ -136,7 +136,7 @@ def parse_train_args():
     parser.add_argument('--sidechain_loss_weight', type=float, default=0, help='')
     parser.add_argument('--backbone_loss_weight', type=float, default=0, help='')
 
-    # pdb sidechain training
+
     parser.add_argument('--pdbsidechain_dir', type=str, default='data/pdb_2021aug02_sample', help='')
     parser.add_argument('--pdbsidechain_esm_embeddings_path', type=str, default=None, help='')
     parser.add_argument('--pdbsidechain_esm_embeddings_sequences_path', type=str, default=None, help='')

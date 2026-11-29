@@ -209,8 +209,8 @@ def validate_route_edit(
                 f"{exc}"
             )
 
-            # Continue with an empty placeholder so the report itself is
-            # always produced.
+
+
             correspondence = (
                 RootAtomCorrespondence(
                     source_root_atom_count=0,

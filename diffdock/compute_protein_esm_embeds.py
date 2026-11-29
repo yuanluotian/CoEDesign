@@ -6,10 +6,10 @@ import sys
 if __name__=="__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    # parser.add_argument("--device", type=int, default=0) # 0
-    parser.add_argument("--esm-checkpoint", type=str) # "/home/luotian/DiffDock-main/workdir/esm2_t33_650M_UR50D.pt"
-    parser.add_argument("--protein-file", type=str) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
-    parser.add_argument("--diffdock-dir", type=str) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
+
+    parser.add_argument("--esm-checkpoint", type=str)
+    parser.add_argument("--protein-file", type=str)
+    parser.add_argument("--diffdock-dir", type=str)
     parser.add_argument(
         "--output-dir",
         default="checkpoints/protein_esm"
@@ -50,7 +50,7 @@ if __name__=="__main__":
 
     for i in range(len(protein_sequences)):
         embeds = tgt_lm_embeddings[i]
-        # protein_files[i].replace(".pdb", "esm_embeds.pt")
+
         out = Path(opt.output_dir)
         out.mkdir(parents=True, exist_ok=True)
         torch.save(
@@ -58,4 +58,3 @@ if __name__=="__main__":
             out / f"{Path(protein_files[i]).stem}_esm_embeds.pt"
         )
 
-# print(tgt_lm_embeddings[0][0].device)

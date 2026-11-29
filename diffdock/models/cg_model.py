@@ -8,7 +8,7 @@ from torch import nn
 from torch.nn import functional as F
 from torch_geometric.nn import radius, radius_graph
 from diffdock.utils.pyg_scatter import scatter, scatter_mean
-# from utils._torch_scatter import scatter, scatter_mean, radius, radius_graph
+
 import numpy as np
 
 from diffdock.models.layers import GaussianSmearing, AtomEncoder
@@ -209,7 +209,7 @@ class CGModel(torch.nn.Module):
             )
 
         else:
-            # center of mass translation and rotation components
+
             self.center_distance_expansion = GaussianSmearing(0.0, center_max_distance, distance_embed_dim)
             self.center_edge_embedding = nn.Sequential(
                 nn.Linear(distance_embed_dim + sigma_embed_dim, ns),
@@ -231,7 +231,7 @@ class CGModel(torch.nn.Module):
             self.rot_final_layer = nn.Sequential(nn.Linear(1 + sigma_embed_dim, ns),nn.Dropout(dropout), nn.ReLU(), nn.Linear(ns, 1))
 
             if not no_torsion:
-                # torsion angles components
+
                 self.final_edge_embedding = nn.Sequential(
                     nn.Linear(distance_embed_dim, ns),
                     nn.ReLU(),
@@ -256,7 +256,7 @@ class CGModel(torch.nn.Module):
                 )
 
     def ligand_embedding(self, data):
-        # ligand embedding
+
         lig_node_attr, lig_edge_index, lig_edge_attr, lig_edge_sh, lig_edge_weight = self.build_lig_conv_graph(data)
         lig_node_attr = self.lig_node_embedding(lig_node_attr)
         lig_edge_attr = self.lig_edge_embedding(lig_edge_attr)
@@ -295,7 +295,7 @@ class CGModel(torch.nn.Module):
             data['receptor', 'receptor'].edge_sh = rec_edge_sh
             data['receptor', 'receptor'].edge_weight = rec_edge_weight
 
-        # receptor embedding
+
         rec_sigma_emb = self.rec_sigma_embedding(self.timestep_emb_func(data.complex_t['tr']))
         rec_node_attr = data['receptor'].rec_node_attr + 0
         rec_node_attr[:, :self.ns] = rec_node_attr[:, :self.ns] + rec_sigma_emb[data['receptor'].batch]
@@ -318,7 +318,7 @@ class CGModel(torch.nn.Module):
         lig_node_attr, lig_edge_index, lig_edge_attr, lig_edge_sh, lig_edge_weight, rec_node_attr, \
             rec_edge_index, rec_edge_attr, rec_edge_sh, rec_edge_weight = self.embedding(data)
 
-        # build cross graph
+
         if self.dynamic_max_cross:
             cross_cutoff = (tr_sigma * 3 + 20).unsqueeze(1)
         else:
@@ -351,7 +351,7 @@ class CGModel(torch.nn.Module):
 
         lig_node_attr = node_attr[:len(lig_node_attr)]
 
-        # compute confidence score
+
         if self.confidence_mode:
             scalar_lig_attr = torch.cat([lig_node_attr[:,:self.ns], lig_node_attr[:,-(self.nv if self.reduce_pseudoscalars else self.ns):] ], dim=1) \
                 if self.num_conv_layers + self.num_prot_emb_layers >= 3 else lig_node_attr[:,:self.ns]
@@ -366,7 +366,7 @@ class CGModel(torch.nn.Module):
             confidence = self.confidence_predictor(scatter_mean(scalar_lig_attr, data['ligand'].batch, dim=0)).squeeze(dim=-1)
             return confidence, atom_confidence
 
-        # compute translational and rotational score vectors
+
         center_edge_index, center_edge_attr, center_edge_sh = self.build_center_conv_graph(data)
         center_edge_attr = self.center_edge_embedding(center_edge_attr)
         if self.fixed_center_conv:
@@ -383,10 +383,10 @@ class CGModel(torch.nn.Module):
             data.graph_sigma_emb = torch.cat([self.timestep_emb_func(data.complex_t[noise_type]) for noise_type in ['tr','rot','tor']], dim=1)
         elif self.asyncronous_noise_schedule:
             data.graph_sigma_emb = self.timestep_emb_func(data.complex_t['t'])
-        else: # tr rot and tor noise is all the same in this case
+        else:
             data.graph_sigma_emb = self.timestep_emb_func(data.complex_t['tr'])
 
-        # fix the magnitude of translational and rotational score vectors
+
         tr_norm = torch.linalg.vector_norm(tr_pred, dim=1).unsqueeze(1)
         tr_pred = tr_pred / tr_norm * self.tr_final_layer(torch.cat([tr_norm, data.graph_sigma_emb], dim=1))
         rot_norm = torch.linalg.vector_norm(rot_pred, dim=1).unsqueeze(1)
@@ -396,16 +396,16 @@ class CGModel(torch.nn.Module):
             tr_pred = tr_pred / tr_sigma.unsqueeze(1)
             rot_pred = rot_pred * so3.score_norm(rot_sigma.cpu()).unsqueeze(1).to(data['ligand'].x.device)
 
-        # predict sidechain orientation
+
         sidechain_pred = None
         if self.sidechain_pred:
             rec_node_attr = node_attr[len(lig_node_attr):]
             sidechain_pred = self.sidechain_predictor(rec_node_attr)
-            sidechain_pred = sidechain_pred[:, :10] + sidechain_pred[:, 10:] # sum even and odd components
+            sidechain_pred = sidechain_pred[:, :10] + sidechain_pred[:, 10:]
 
         if self.no_torsion or data['ligand'].edge_mask.sum() == 0: return tr_pred, rot_pred, torch.empty(0, device=self.device), sidechain_pred
 
-        # torsional components
+
         tor_bonds, tor_edge_index, tor_edge_attr, tor_edge_sh, tor_edge_weight = self.build_bond_conv_graph(data)
         tor_bond_vec = data['ligand'].pos[tor_bonds[1]] - data['ligand'].pos[tor_bonds[0]]
         tor_bond_attr = lig_node_attr[tor_bonds[0]] + lig_node_attr[tor_bonds[1]]
@@ -429,17 +429,17 @@ class CGModel(torch.nn.Module):
     def torsional_forward(self, data):
         tor_sigma = self.t_to_sigma(data.complex_t['tor'])
 
-        # build ligand graph
+
         lig_node_attr, lig_edge_index, lig_edge_attr, lig_edge_sh, lig_edge_weight = self.ligand_embedding(data)
 
         if self.separate_noise_schedule:
             data.graph_sigma_emb = torch.cat([self.timestep_emb_func(data.complex_t[noise_type]) for noise_type in ['tr','rot','tor']], dim=1)
         elif self.asyncronous_noise_schedule:
             data.graph_sigma_emb = self.timestep_emb_func(data.complex_t['t'])
-        else: # tr rot and tor noise is all the same in this case
+        else:
             data.graph_sigma_emb = self.timestep_emb_func(data.complex_t['tr'])
 
-        # torsional components
+
         tor_bonds, tor_edge_index, tor_edge_attr, tor_edge_sh, tor_edge_weight = self.build_bond_conv_graph(data)
         tor_bond_vec = data['ligand'].pos[tor_bonds[1]] - data['ligand'].pos[tor_bonds[0]]
         tor_bond_attr = lig_node_attr[tor_bonds[0]] + lig_node_attr[tor_bonds[1]]
@@ -460,23 +460,23 @@ class CGModel(torch.nn.Module):
         return 0, 0, tor_pred, 0
 
     def get_edge_weight(self, edge_vec, max_norm):
-        # computes weights for edges that are decreasing with the distance
-        # it has an effect only if smooth edges is true
+
+
         if self.smooth_edges:
             normalised_norm = torch.clip(edge_vec.norm(dim=-1) * np.pi / max_norm, max=np.pi)
             return 0.5 * (torch.cos(normalised_norm) + 1.0).unsqueeze(-1)
         return 1.0
 
     def build_lig_conv_graph(self, data):
-        # builds the ligand graph edges and initial node and edge features
+
         if self.separate_noise_schedule:
             data['ligand'].node_sigma_emb = torch.cat([self.timestep_emb_func(data['ligand'].node_t[noise_type]) for noise_type in ['tr','rot','tor']], dim=1)
         elif self.asyncronous_noise_schedule:
             data['ligand'].node_sigma_emb = self.timestep_emb_func(data['ligand'].node_t['t'])
         else:
-            data['ligand'].node_sigma_emb = self.timestep_emb_func(data['ligand'].node_t['tr']) # tr rot and tor noise is all the same
+            data['ligand'].node_sigma_emb = self.timestep_emb_func(data['ligand'].node_t['tr'])
 
-        # compute edges
+
         radius_edges = radius_graph(data['ligand'].pos, self.lig_max_radius, data['ligand'].batch)
         edge_index = torch.cat([data['ligand', 'ligand'].edge_index, radius_edges], 1).long()
         edge_attr = torch.cat([
@@ -484,7 +484,7 @@ class CGModel(torch.nn.Module):
             torch.zeros(radius_edges.shape[-1], self.in_lig_edge_features, device=data['ligand'].x.device)
         ], 0)
 
-        # compute initial features
+
         edge_sigma_emb = data['ligand'].node_sigma_emb[edge_index[0].long()]
         edge_attr = torch.cat([edge_attr, edge_sigma_emb], 1)
         node_attr = torch.cat([data['ligand'].x, data['ligand'].node_sigma_emb], 1)
@@ -500,11 +500,11 @@ class CGModel(torch.nn.Module):
         return node_attr, edge_index, edge_attr, edge_sh, edge_weight
 
     def build_rec_conv_graph(self, data):
-        # builds the receptor initial node and edge embeddings
+
         assert not self.separate_noise_schedule or self.asyncronous_noise_schedule, "removed support in this function"
         node_attr = data['receptor'].x
 
-        # this assumes the edges were already created in preprocessing since protein's structure is fixed
+
         edge_index = data['receptor', 'receptor'].edge_index
         src, dst = edge_index
         edge_vec = data['receptor'].pos[dst.long()] - data['receptor'].pos[src.long()]
@@ -517,16 +517,16 @@ class CGModel(torch.nn.Module):
         return node_attr, edge_attr, edge_sh, edge_weight
 
     def build_misc_atom_conv_graph(self, data):
-        # build the graph between receptor misc_atoms
+
         if self.separate_noise_schedule:
             data['misc_atom'].node_sigma_emb = torch.cat([self.timestep_emb_func(data['misc_atom'].node_t[noise_type]) for noise_type in ['tr', 'rot', 'tor']],dim=1)
         elif self.asyncronous_noise_schedule:
             data['misc_atom'].node_sigma_emb = self.timestep_emb_func(data['misc_atom'].node_t['t'])
         else:
-            data['misc_atom'].node_sigma_emb = self.timestep_emb_func(data['misc_atom'].node_t['tr'])  # tr rot and tor noise is all the same
+            data['misc_atom'].node_sigma_emb = self.timestep_emb_func(data['misc_atom'].node_t['tr'])
         node_attr = torch.cat([data['misc_atom'].x, data['misc_atom'].node_sigma_emb], 1)
 
-        # this assumes the edges were already created in preprocessing since protein's structure is fixed
+
         edge_index = data['misc_atom', 'misc_atom'].edge_index
         src, dst = edge_index
         edge_vec = data['misc_atom'].pos[dst.long()] - data['misc_atom'].pos[src.long()]
@@ -540,9 +540,9 @@ class CGModel(torch.nn.Module):
         return node_attr, edge_index, edge_attr, edge_sh, edge_weight
 
     def build_cross_conv_graph(self, data, cross_distance_cutoff):
-        # builds the cross edges between ligand and receptor
+
         if torch.is_tensor(cross_distance_cutoff):
-            # different cutoff for every graph (depends on the diffusion time)
+
             edge_index = radius(data['receptor'].pos / cross_distance_cutoff[data['receptor'].batch],
                                 data['ligand'].pos / cross_distance_cutoff[data['ligand'].batch], 1,
                                 data['receptor'].batch, data['ligand'].batch, max_num_neighbors=10000)
@@ -565,11 +565,11 @@ class CGModel(torch.nn.Module):
         return edge_index, edge_attr, edge_sh, rev_edge_sh, edge_weight
 
     def build_misc_cross_conv_graph(self, data, lr_cross_distance_cutoff):
-        # build the cross edges between ligan atoms, receptor residues and receptor atoms
 
-        # LIGAND to RECEPTOR
+
+
         if torch.is_tensor(lr_cross_distance_cutoff):
-            # different cutoff for every graph
+
             lr_edge_index = radius(data['receptor'].pos / lr_cross_distance_cutoff[data['receptor'].batch],
                                 data['ligand'].pos / lr_cross_distance_cutoff[data['ligand'].batch], 1,
                                 data['receptor'].batch, data['ligand'].batch, max_num_neighbors=10000)
@@ -587,7 +587,7 @@ class CGModel(torch.nn.Module):
             if torch.is_tensor(lr_cross_distance_cutoff) else lr_cross_distance_cutoff
         lr_edge_weight = self.get_edge_weight(lr_edge_vec, cutoff_d)
 
-        # LIGAND to ATOM
+
         la_edge_index = radius(data['misc_atom'].pos, data['ligand'].pos, self.lig_max_radius,
                                data['misc_atom'].batch, data['ligand'].batch, max_num_neighbors=10000)
 
@@ -598,7 +598,7 @@ class CGModel(torch.nn.Module):
         la_edge_sh = o3.spherical_harmonics(self.sh_irreps, la_edge_vec, normalize=True, normalization='component')
         la_edge_weight = self.get_edge_weight(la_edge_vec, self.lig_max_radius)
 
-        # ATOM to RECEPTOR
+
         ar_edge_index = data['misc_atom', 'receptor'].edge_index
         ar_edge_vec = data['receptor'].pos[ar_edge_index[1].long()] - data['misc_atom'].pos[ar_edge_index[0].long()]
         ar_edge_length_emb = self.rec_distance_expansion(ar_edge_vec.norm(dim=-1))
@@ -611,7 +611,7 @@ class CGModel(torch.nn.Module):
                la_edge_sh, la_edge_weight, ar_edge_index, ar_edge_attr, ar_edge_sh, ar_edge_weight
 
     def build_center_conv_graph(self, data):
-        # builds the filter and edges for the convolution generating translational and rotational scores
+
         edge_index = torch.cat([data['ligand'].batch.unsqueeze(0), torch.arange(len(data['ligand'].batch)).to(data['ligand'].x.device).unsqueeze(0)], dim=0)
 
         center_pos, count = torch.zeros((data.num_graphs, 3)).to(data['ligand'].x.device), torch.zeros((data.num_graphs, 3)).to(data['ligand'].x.device)
@@ -626,7 +626,7 @@ class CGModel(torch.nn.Module):
         return edge_index, edge_attr, edge_sh
 
     def build_bond_conv_graph(self, data):
-        # builds the graph for the convolution between the center of the rotatable bonds and the neighbouring nodes
+
         bonds = data['ligand', 'ligand'].edge_index[:, data['ligand'].edge_mask].long()
         bond_pos = (data['ligand'].pos[bonds[0]] + data['ligand'].pos[bonds[1]]) / 2
         bond_batch = data['ligand'].batch[bonds[0]]

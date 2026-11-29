@@ -78,7 +78,7 @@ class MOAD(Dataset):
         clustes_path = os.path.join(self.moad_dir, "new_cluster_to_ligands.pkl")
         with open(clustes_path, "rb") as f:
             self.cluster_to_ligands = pickle.load(f)
-            #self.cluster_to_ligands = {k: [s.split('.')[0] for s in v] for k, v in self.cluster_to_ligands.items()}
+
 
         self.atom_radius, self.atom_max_neighbors = atom_radius, atom_max_neighbors
         if not self.check_all_receptors():
@@ -111,7 +111,7 @@ class MOAD(Dataset):
         receptors_names = set([lig.name[:6] for lig in self.ligands.values()])
         self.collect_receptors(receptors_names, max_receptor_size, remove_promiscuous_targets)
 
-        # filter ligands for which the receptor failed
+
         tot_before = len(self.ligands)
         self.ligands = {k:v for k, v in self.ligands.items() if k[:6] in self.receptors}
         print('removed', tot_before - len(self.ligands), 'ligands with no receptor out of', tot_before)
@@ -169,7 +169,7 @@ class MOAD(Dataset):
             lig = Chem.MolFromPDBFile(lig_path)
             formula = np.asarray([atom.GetSymbol() for atom in lig.GetAtoms()])
 
-            # check for same receptor/ligand pair with a different binding position
+
             for ligand_comp in self.cluster_to_ligands[cluster]:
                 if ligand_comp == ligand_name or ligand_comp[:6] != ligand_name[:6]:
                     continue
@@ -184,7 +184,7 @@ class MOAD(Dataset):
                 if formula.shape == formula_comp.shape and np.all(formula == formula_comp) and hasattr(
                         self.ligands[ligand_comp], 'orig_pos'):
                     print(f'Found complex {ligand_comp} to have the same complex/ligand pair, adding it into orig_pos')
-                    # add the orig_pos of the binding position
+
                     if not isinstance(ligand_graph['ligand'].orig_pos, list):
                         ligand_graph['ligand'].orig_pos = [ligand_graph['ligand'].orig_pos]
                     ligand_graph['ligand'].orig_pos.append(self.ligands[ligand_comp].orig_pos)
@@ -305,7 +305,7 @@ class MOAD(Dataset):
         else:
             sequences_to_embeddings = None
 
-        # running preprocessing in parallel on multiple workers and saving the progress every 1000 complexes
+
         list_indices = list(range(len(receptor_names_all)//1000+1))
         random.shuffle(list_indices)
         for i in list_indices:
@@ -418,7 +418,7 @@ class MOAD(Dataset):
             complex_names_all = complex_names_all[:self.limit_complexes]
         print(f'Loading {len(complex_names_all)} ligands.')
 
-        # running preprocessing in parallel on multiple workers and saving the progress every 1000 complexes
+
         list_indices = list(range(len(complex_names_all)//1000+1))
         random.shuffle(list_indices)
         for i in list_indices:
@@ -469,7 +469,7 @@ class MOAD(Dataset):
             print("Ligand not found", name, lig_path)
             return None
 
-        # read pickle
+
         lig = Chem.MolFromPDBFile(lig_path)
 
         if self.max_lig_size is not None and lig.GetNumHeavyAtoms() > self.max_lig_size:

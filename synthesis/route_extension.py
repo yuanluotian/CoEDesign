@@ -247,8 +247,8 @@ def _infer_extension_broken_bond(
 
     pair = cross_pairs[0]
 
-    # Current route convention stores the same route-level bond pair twice:
-    # product-side and child-side.
+
+
     return (
         pair,
         pair,
@@ -371,7 +371,7 @@ def _build_extended_route(
     new_p2c = {}
     new_c2p = {}
 
-    # New final ligand.
+
     new_root = MolNode.init_from(
         product_smiles,
         Chem.Mol(
@@ -396,7 +396,7 @@ def _build_extended_route(
         new_root_id
     ] = None
 
-    # New synthetic step introduced by EXTENSION.
+
     extension_rxn = RxnNode.init_from(
         extension_template,
         1,
@@ -561,7 +561,7 @@ def extend_route_with_branch(
             f"not present in source route: {missing}"
         )
 
-    # Independent library branches have branch-local ROUTE_INK namespaces.
+
     remapped_branch, branch_route_ink_map = (
         remap_route_identity_namespace(
             extension_branch,
@@ -643,8 +643,8 @@ def extend_route_with_branch(
                 )
             )
         except AtomLineageError:
-            # Reject provenance-invalid products without discarding other
-            # valid reaction outcomes for this template/branch pair.
+
+
             continue
 
         broken_bond = (

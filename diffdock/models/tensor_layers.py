@@ -11,7 +11,7 @@ from e3nn.nn import BatchNorm
 from e3nn.o3 import TensorProduct, Linear
 from diffdock.utils.pyg_scatter import scatter, scatter_mean
 
-# from utils._torch_scatter import scatter, scatter_mean
+
 
 from diffdock.models.layers import FCBlock
 
@@ -44,15 +44,15 @@ def irrep_to_size(irrep):
 
 
 class FasterTensorProduct(torch.nn.Module):
-    # Implemented by Bowen Jing
+
     def __init__(self, in_irreps, sh_irreps, out_irreps, **kwargs):
         super().__init__()
-        #for ir in in_irreps:
-        #    m, (l, p) = ir
-        #    assert l in [0, 1], "Higher order in irreps are not supported"
-        #for ir in out_irreps:
-        #    m, (l, p) = ir
-        #    assert l in [0, 1], "Higher order out irreps are not supported"
+
+
+
+
+
+
         assert o3.Irreps(sh_irreps) == o3.Irreps('1x0e+1x1o'), "sh_irreps don't look like 1st order spherical harmonics"
         self.in_irreps = o3.Irreps(in_irreps)
         self.out_irreps = o3.Irreps(out_irreps)
@@ -115,7 +115,7 @@ class FasterTensorProduct(torch.nn.Module):
 
         if out_dict['0o']:
             out_dict['0o'] = torch.cat(out_dict['0o'], dim=-1)
-            # out_dict['0o'] = (out_dict['0o'].unsqueeze(-1) * weight_dict['0o']).sum(-2)
+
             out_dict['0o'] = torch.matmul(out_dict['0o'].unsqueeze(-2), weight_dict['0o']).squeeze(-2)
 
         out = []
@@ -185,8 +185,8 @@ def tp_scatter_multigroup(tp: o3.TensorProduct, fc_layer: Union[nn.Module, nn.Mo
 
     assert isinstance(edge_attr_groups, list), "This function is only for a list of edge groups"
     assert reduce in {"mean", "sum"}, "Only 'mean' and 'sum' are supported for reduce"
-    # It would be possible to support mul/min/max but that would require more work and more code,
-    # so only going to do it if it's needed.
+
+
 
     _device = node_attr.device
     _dtype = node_attr.dtype
@@ -217,8 +217,8 @@ def tp_scatter_multigroup(tp: o3.TensorProduct, fc_layer: Union[nn.Module, nn.Mo
             cur_out_irreps.mul_(edge_weight)
 
         summand = tp(node_attr[cur_edge_dst, :], edge_sh[cur_edge_range, :], cur_out_irreps)
-        # We take a simple sum, and then add up the count of edges which contribute,
-        # so that we can take the mean later.
+
+
         final_out += scatter(summand, cur_edge_src, dim=0, dim_size=out_nodes, reduce="sum")
         div_factors += torch.bincount(cur_edge_src, minlength=out_nodes)
 
@@ -262,12 +262,12 @@ class TensorProductConvLayer(torch.nn.Module):
                             irreps_mid.append((mul, ir_out))
                             instructions.append((i, j, k, "uvu", True))
 
-            # We sort the output irreps of the tensor product so that we can simplify them
-            # when they are provided to the second o3.Linear
+
+
             irreps_mid = o3.Irreps(irreps_mid)
             irreps_mid, p, _ = irreps_mid.sort()
 
-            # Permute the output indexes of the instructions to match the sorted irreps:
+
             instructions = [
                 (i_in1, i_in2, p[i_out], mode, train)
                 for i_in1, i_in2, i_out, mode, train in instructions
@@ -283,10 +283,10 @@ class TensorProductConvLayer(torch.nn.Module):
             )
 
             self.linear_2 = Linear(
-                # irreps_mid has uncoallesed irreps because of the uvu instructions,
-                # but there's no reason to treat them seperately for the Linear
-                # Note that normalization of o3.Linear changes if irreps are coallesed
-                # (likely for the better)
+
+
+
+
                 irreps_in=irreps_mid.simplify(),
                 irreps_out=out_irreps,
                 internal_weights=True,
@@ -360,7 +360,7 @@ class OldTensorProductConvLayer(torch.nn.Module):
 
     def forward(self, node_attr, edge_index, edge_attr, edge_sh, out_nodes=None, reduce='mean', edge_weight=1.0):
 
-        # Break up the edge_attr into chunks to limit the maximum memory usage
+
         edge_chunk_size = 100_000
         num_edges = edge_attr.shape[0]
         num_chunks = (num_edges // edge_chunk_size) if num_edges % edge_chunk_size == 0 \

@@ -1,5 +1,5 @@
 # Copyright (c) DP Techonology, Inc. and its affiliates.
-#
+
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
@@ -39,35 +39,35 @@ class DockingPosseV2Loss(UnicoreLoss):
             direction_logits, site_logits, translation_logits, rotation_logits, torsion_logits, frag_logits = net_output
         
 
-        # print("mol_src_tokens", sample["net_input"]["mol_src_tokens"].shape)
-        # print("mol_src_tokens", sample["net_input"]["mol_src_tokens"][:3])
+
+
         
-        # print("task",sample['target']["task"].shape)
 
 
-        # print("pred direction",direction_logits.shape)
-        # print("pred site",site_logits.shape)
-        # print("pred translation",translation_logits.shape)
-        # print("pred rotation",rotation_logits.shape)
-        # print("pred torsion",torsion_logits.shape)
 
-        # print("sites",sample['target']['edit_sites'].shape)
-        # print("sites",sample['target']['edit_sites'][:3])
-        # print("site masks",sample['target']['edit_site_masks'].shape)
-        # print("site masks",sample['target']['edit_site_masks'][:3])
-        # print("translations",sample['target']["translations"].shape)
-        # print("rotations",sample['target']["torsions"])
-        # exit()
-        # print("directions",sample['target']["edit_directions"].shape)
-        # print("torsions",sample['target']["torsions"])
-        # print("torsion masks",sample['target']["torsion_masks"].shape)
-        # print("indexs",sample['target']["indexs"])
-        # exit()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
         task0_index = sample['target']["task"]==0
         task1_index = sample['target']["task"]==1
 
-        # translation
+
         if self.activate_translation:
             translation_loss = F.mse_loss(torch.flatten(translation_logits[task0_index]), torch.flatten(sample['target']["translations"][task0_index]).type(torch.half), reduction="sum")
             translation_loss_data = translation_loss.data
@@ -75,7 +75,7 @@ class DockingPosseV2Loss(UnicoreLoss):
             translation_loss = 0
             translation_loss_data = 0
 
-        # rotation
+
         if self.activate_rotation:
             rotation_loss = F.mse_loss(torch.flatten(rotation_logits[task0_index]), torch.flatten(sample['target']["rotations"][task0_index]).type(torch.half), reduction="sum")
             rotation_loss_data = rotation_loss.data
@@ -83,7 +83,7 @@ class DockingPosseV2Loss(UnicoreLoss):
             rotation_loss = 0
             rotation_loss_data = 0
 
-        # torsion
+
         if self.activate_torsion:
             torsion_index = torch.flatten(sample['target']["torsion_masks"][task0_index])==1
             torsion_loss = F.mse_loss(torch.flatten(torsion_logits[task0_index])[torsion_index], torch.flatten(sample['target']["torsions"][task0_index])[torsion_index].type(torch.half), reduction="sum")
@@ -94,7 +94,7 @@ class DockingPosseV2Loss(UnicoreLoss):
 
         ce_loss =  nn.CrossEntropyLoss(reduction="sum")
 
-        # edit site
+
         if self.activate_edit_site:
             edit_site_index = torch.flatten(sample['target']['edit_site_masks'][task1_index]) == 1
             edit_site_loss = ce_loss(torch.flatten(site_logits[task1_index], end_dim=1)[edit_site_index], torch.flatten(sample['target']['edit_sites'][task1_index])[edit_site_index])
@@ -103,7 +103,7 @@ class DockingPosseV2Loss(UnicoreLoss):
             edit_site_loss = 0
             edit_site_loss_data = 0
 
-        # edit direction
+
         if self.activate_edit_direction:
             edit_direction_loss = ce_loss(direction_logits[task1_index], sample['target']["edit_directions"][task1_index].squeeze(dim=1))
             edit_direction_loss_data = edit_direction_loss.data
@@ -120,22 +120,22 @@ class DockingPosseV2Loss(UnicoreLoss):
 
         loss = translation_loss + rotation_loss + torsion_loss + edit_site_loss + edit_direction_loss + edit_frag_loss * 0.1
 
-        # translation_loss.backward()
-        # rotation_loss.backward()
-        # torsion_loss.backward()
-        # edit_site_loss.backward()
-        # edit_direction_loss.backward()
 
-        # print(translation_loss)
-        # print(rotation_loss)
-        # print(torsion_loss)
-        # print(edit_site_loss)
-        # print(edit_direction_loss)
-        # loss.backward()
-        # exit()
 
-        ### distance loss
-        distance_mask = sample["target"]["distance_target"].ne(0) # 0 is padding
+
+
+
+
+
+
+
+
+
+
+
+
+
+        distance_mask = sample["target"]["distance_target"].ne(0)
         if self.args.dist_threshold > 0:
             distance_mask &= sample["target"]["distance_target"] < self.args.dist_threshold
         distance_predict = cross_distance_predict[distance_mask]
@@ -145,7 +145,7 @@ class DockingPosseV2Loss(UnicoreLoss):
             distance_target.float(), 
             reduction="mean")
         
-        ### holo distance loss
+
         token_mask = sample["net_input"]["mol_src_tokens"].ne(self.padding_idx) & \
                      sample["net_input"]["mol_src_tokens"].ne(self.eos_idx) & \
                      sample["net_input"]["mol_src_tokens"].ne(self.bos_idx)
@@ -159,12 +159,12 @@ class DockingPosseV2Loss(UnicoreLoss):
             beta=1.0,
             )
 
-        ### coord loss
+
         coord_target = sample["target"]["holo_coord"]
-        coord_mask = coord_target.ne(0)  # 0 is padding
+        coord_mask = coord_target.ne(0)
         coord_loss = (((coord_predict - coord_target)**2).sum(dim=[1,2]) / coord_mask[:,:,0].sum(dim=-1)).sqrt().mean()
 
-        ### prmsd loss
+
         tick = 0.25
         max_bins = 32 
         token_mask = coord_mask[:,:,0]
@@ -172,15 +172,15 @@ class DockingPosseV2Loss(UnicoreLoss):
         prmsd_target = (prmsd_target / tick).long()
         prmsd_target[prmsd_target >= (max_bins - 1)] = max_bins - 1
         prmsd_target[prmsd_target < 0] = 0
-        prmsd_logit = F.softmax(prmsd_predict.float(), dim=-1)   # BS, N, MAX_BINS
-        prmsd_predict = F.log_softmax(prmsd_predict.float(), dim=-1)   # BS, N, MAX_BINS
+        prmsd_logit = F.softmax(prmsd_predict.float(), dim=-1)
+        prmsd_predict = F.log_softmax(prmsd_predict.float(), dim=-1)
         prmsd_loss = F.nll_loss(
             prmsd_predict[token_mask],
             prmsd_target[token_mask],
             reduction="mean",
         )
 
-        # loss = distance_loss + holo_distance_loss + coord_loss + + prmsd_loss*0.1
+
 
         weight = torch.arange(max_bins,).type_as(prmsd_logit).unsqueeze(0) + tick / 2
         prmsd_score = (prmsd_logit * weight).sum(dim=-1).mean(dim=-1)
@@ -195,7 +195,7 @@ class DockingPosseV2Loss(UnicoreLoss):
             "prmsd_score": prmsd_score.data,
             "bsz": sample_size,
             "sample_size": 1,
-            "coord_predict": coord_predict.data,   # last iteration
+            "coord_predict": coord_predict.data,
             "coord_target": sample["target"]["holo_coord"].data,
             "translation_loss": translation_loss_data,
             "rotation_loss": rotation_loss_data,

@@ -1,6 +1,7 @@
 import numpy as np
 import tqdm
 import os
+from pathlib import Path
 
 """
     Preprocessing for the SO(2)/torus sampling and score computations, truncated infinite series are computed and then
@@ -22,22 +23,25 @@ def grad(x, sigma, N=10):
     return p_
 
 
-X_MIN, X_N = 1e-5, 5000  # relative to pi
-SIGMA_MIN, SIGMA_MAX, SIGMA_N = 3e-3, 2, 5000  # relative to pi
+X_MIN, X_N = 1e-5, 5000
+SIGMA_MIN, SIGMA_MAX, SIGMA_N = 3e-3, 2, 5000
 
 x = 10 ** np.linspace(np.log10(X_MIN), 0, X_N + 1) * np.pi
 sigma = 10 ** np.linspace(np.log10(SIGMA_MIN), np.log10(SIGMA_MAX), SIGMA_N + 1) * np.pi
 
-if os.path.exists('/data/coedesign/CoEDesign/checkpoints/.p.npy'):
-    p_ = np.load('/data/coedesign/CoEDesign/checkpoints/.p.npy')
-    score_ = np.load('/data/coedesign/CoEDesign/checkpoints/.score.npy')
+CACHE_DIR = Path(os.environ.get("COEDESIGN_CHECKPOINT_ROOT", Path(__file__).resolve().parents[2] / "checkpoints")) / "DiffDock-L"
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+if os.path.exists(CACHE_DIR / '.p.npy'):
+    p_ = np.load(CACHE_DIR / '.p.npy')
+    score_ = np.load(CACHE_DIR / '.score.npy')
 else:
     p_ = p(x, sigma[:, None], N=100)
-    np.save('/data/coedesign/CoEDesign/checkpoints/.p.npy', p_)
+    np.save(CACHE_DIR / '.p.npy', p_)
 
     eps = np.finfo(p_.dtype).eps
     score_ = grad(x, sigma[:, None], N=100) / (p_ + eps)
-    np.save('/data/coedesign/CoEDesign/checkpoints/.score.npy', score_)
+    np.save(CACHE_DIR / '.score.npy', score_)
 
 
 def score(x, sigma):

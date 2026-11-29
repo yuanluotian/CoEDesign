@@ -1,13 +1,11 @@
 /checkpoints
 /outputs/
 /wandb/
-
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 .pytest_cache/
 .DS_Store
-
-*.log
-*.tmp
 *.bak
+*.tmp
+*.log

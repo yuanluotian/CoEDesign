@@ -18,7 +18,7 @@ from diffdock.datasets.constants import aa_short2long, atom_order, three_to_one
 from diffdock.datasets.parse_chi import get_chi_angles, get_coords, aa_idx2aa_short, get_onehot_sequence
 from diffdock.utils.torsion import get_transformation_mask
 from diffdock.utils.logging_utils import get_logger
-# from utils._torch_scatter import knn_graph
+
 
 
 periodic_table = GetPeriodicTable()
@@ -74,7 +74,7 @@ lig_feature_dims = (list(map(len, [
     allowable_features['possible_is_in_ring6_list'],
     allowable_features['possible_is_in_ring7_list'],
     allowable_features['possible_is_in_ring8_list'],
-])), 0)  # number of scalar features
+])), 0)
 
 rec_atom_feature_dims = (list(map(len, [
     allowable_features['possible_amino_acids'],
@@ -113,7 +113,7 @@ def lig_atom_featurizer(mol):
             allowable_features['possible_is_in_ring6_list'].index(ringinfo.IsAtomInRingOfSize(idx, 6)),
             allowable_features['possible_is_in_ring7_list'].index(ringinfo.IsAtomInRingOfSize(idx, 7)),
             allowable_features['possible_is_in_ring8_list'].index(ringinfo.IsAtomInRingOfSize(idx, 8)),
-            #g_charge if not np.isnan(g_charge) and not np.isinf(g_charge) else 0.
+
         ])
     return torch.tensor(atom_features_list)
 
@@ -128,7 +128,7 @@ def safe_index(l, e):
 
 def moad_extract_receptor_structure(path, complex_graph, neighbor_cutoff=20, max_neighbors=None, sequences_to_embeddings=None,
                                     knn_only_graph=False, lm_embeddings=None, all_atoms=False, atom_cutoff=None, atom_max_neighbors=None):
-    # load the entire pdb file
+
 
     pdb = pr.parsePDB(path)
     seq = pdb.ca.getSequence()
@@ -166,7 +166,7 @@ def new_extract_receptor_structure(seq, all_coords, complex_graph, neighbor_cuto
     n_rel_pos, c_rel_pos = all_coords[:, 0, :] - all_coords[:, 1, :], all_coords[:, 2, :] - all_coords[:, 1, :]
     side_chain_vecs = torch.from_numpy(np.concatenate([chi_angles / 360, n_rel_pos, c_rel_pos], axis=1))
 
-    # Build the k-NN graph
+
     coords = torch.tensor(all_coords[:, 1, :], dtype=torch.float)
     if len(coords) > 3000:
         raise ValueError(f'The receptor is too large {len(coords)}')
@@ -183,7 +183,7 @@ def new_extract_receptor_structure(seq, all_coords, complex_graph, neighbor_cuto
             if max_neighbors != None and len(dst) > max_neighbors:
                 dst = list(np.argsort(distances[i, :]))[1: max_neighbors + 1]
             if len(dst) == 0:
-                dst = list(np.argsort(distances[i, :]))[1:2]  # choose second because first is i itself
+                dst = list(np.argsort(distances[i, :]))[1:2]
                 print(
                     f'The cutoff {neighbor_cutoff} was too small for one atom such that it had no neighbors. '
                     f'So we connected it to the closest other atom')
@@ -219,7 +219,7 @@ def new_extract_receptor_structure(seq, all_coords, complex_graph, neighbor_cuto
                 if max_neighbors != None and len(dst) > max_neighbors:
                     dst = list(np.argsort(atoms_distances[i, :]))[1: max_neighbors + 1]
                 if len(dst) == 0:
-                    dst = list(np.argsort(atoms_distances[i, :]))[1:2]  # choose second because first is i itself
+                    dst = list(np.argsort(atoms_distances[i, :]))[1:2]
                     print(
                         f'The atom_cutoff {atom_cutoff} was too small for one atom such that it had no neighbors. '
                         f'So we connected it to the closest other atom')
@@ -317,8 +317,8 @@ def generate_conformer(mol):
         AllChem.EmbedMolecule(mol, ps)
         AllChem.MMFFOptimizeMolecule(mol, confId=0)
         return True
-    #else:
-    #    AllChem.MMFFOptimizeMolecule(mol, confId=0)
+
+
     return False
 
 
@@ -334,7 +334,7 @@ def get_lig_graph_with_matching(mol_, complex_graph, popsize, maxiter, matching,
                 positions.append(conf.GetPositions())
             complex_graph['ligand'].orig_pos = np.asarray(positions) if len(positions) > 1 else positions[0]
 
-        # rotatable_bonds = get_torsion_angles(mol_maybe_noh)
+
         _tmp = copy.deepcopy(mol_)
         if remove_hs:
             _tmp = RemoveHs(_tmp, sanitize=True)
@@ -365,8 +365,8 @@ def get_lig_graph_with_matching(mol_, complex_graph, popsize, maxiter, matching,
                 mols.append(mol_rdkit)
                 rmsds.append(rms_list[0])
 
-            # select molecule with lowest rmsd
-            #print("mean std min max", np.mean(rmsds), np.std(rmsds), np.min(rmsds), np.max(rmsds))
+
+
             mol_rdkit = mols[np.argmin(rmsds)]
             if i == 0:
                 complex_graph.rmsd_matching = min(rmsds)
@@ -376,7 +376,7 @@ def get_lig_graph_with_matching(mol_, complex_graph, popsize, maxiter, matching,
                     complex_graph['ligand'].pos = [complex_graph['ligand'].pos]
                 complex_graph['ligand'].pos.append(torch.from_numpy(mol_rdkit.GetConformer().GetPositions()).float())
 
-    else:  # no matching
+    else:
         complex_graph.rmsd_matching = 0
         if remove_hs: mol_ = RemoveHs(mol_)
         get_lig_graph(mol_, complex_graph)
@@ -451,7 +451,7 @@ def read_molecule(molecule_file, sanitize=False, calc_charges=False, remove_hs=F
             Chem.SanitizeMol(mol)
 
         if calc_charges:
-            # Compute Gasteiger charges on the molecule.
+
             try:
                 AllChem.ComputeGasteigerCharges(mol)
             except:
@@ -461,7 +461,7 @@ def read_molecule(molecule_file, sanitize=False, calc_charges=False, remove_hs=F
             mol = Chem.RemoveHs(mol, sanitize=sanitize)
 
     except Exception as e:
-        # Print stacktrace
+
         import traceback
         msg = traceback.format_exc()
         get_logger().warning(f"Failed to process molecule: {molecule_file}\n{msg}")

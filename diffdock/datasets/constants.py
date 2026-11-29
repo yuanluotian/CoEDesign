@@ -1,4 +1,4 @@
-# Significant contribution from Ben Fry and Nick Polizzi
+
 
 three_to_one = {'ALA':	'A',
                 'ARG':	'R',
@@ -13,7 +13,7 @@ three_to_one = {'ALA':	'A',
                 'LEU':	'L',
                 'LYS':	'K',
                 'MET':	'M',
-                'MSE':  'M', # MSE this is almost the same AA as MET. The sulfur is just replaced by Selen
+                'MSE':  'M',
                 'PHE':	'F',
                 'PRO':	'P',
                 'PYL':	'O',
@@ -125,7 +125,7 @@ atom_order = {'G': ['N', 'CA', 'C', 'O'],
 'R': ['N', 'CA', 'C', 'O', 'CB', 'CG', 'CD', 'NE', 'CZ', 'NH1', 'NH2'],
 'Y': ['N', 'CA', 'C', 'O', 'CB', 'CG', 'CD1', 'CD2', 'CE1', 'CE2', 'CZ', 'OH'],
 'W': ['N', 'CA', 'C', 'O', 'CB', 'CG', 'CD1', 'CD2', 'CE2', 'CE3', 'NE1', 'CZ2', 'CZ3', 'CH2'],
-'X': ['N', 'CA', 'C', 'O']}     # unknown amino acid
+'X': ['N', 'CA', 'C', 'O']}
 
 
 

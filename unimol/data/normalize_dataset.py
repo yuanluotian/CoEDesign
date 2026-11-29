@@ -11,7 +11,7 @@ class NormalizeDataset(BaseWrapperDataset):
     def __init__(self, dataset, coordinates, normalize_coord=True):
         self.dataset = dataset
         self.coordinates = coordinates
-        self.normalize_coord = normalize_coord  # normalize the coordinates.
+        self.normalize_coord = normalize_coord
         self.set_epoch(None)
 
     def set_epoch(self, epoch, **unused):
@@ -22,7 +22,7 @@ class NormalizeDataset(BaseWrapperDataset):
     def __cached_item__(self, index: int, epoch: int):
         dd = self.dataset[index].copy()
         coordinates = dd[self.coordinates]
-        # normalize
+
         if self.normalize_coord:
             coordinates = coordinates - coordinates.mean(axis=0)
             dd[self.coordinates] = coordinates.astype(np.float32)
@@ -55,7 +55,7 @@ class NormalizeDockingPoseDataset(BaseWrapperDataset):
         dd = self.dataset[index].copy()
         coordinates = dd[self.coordinates]
         pocket_coordinates = dd[self.pocket_coordinates]
-        # normalize coordinates and pocket coordinates ,align with pocket center coordinates
+
         center_coordinates = pocket_coordinates.mean(axis=0)
         coordinates = coordinates - center_coordinates
         pocket_coordinates = pocket_coordinates - center_coordinates

@@ -36,7 +36,7 @@ class Collater:
 
         raise TypeError(f'DataLoader found invalid type: {type(elem)}')
 
-    def collate(self, batch):  # Deprecated...
+    def collate(self, batch):
         return self(batch)
 
 
@@ -72,7 +72,7 @@ class DataLoader(torch.utils.data.DataLoader):
         if 'collate_fn' in kwargs:
             del kwargs['collate_fn']
 
-        # Save for PyTorch Lightning:
+
         self.follow_batch = follow_batch
         self.exclude_keys = exclude_keys
 

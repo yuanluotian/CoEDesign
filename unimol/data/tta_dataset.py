@@ -59,7 +59,7 @@ class TTADockingPoseDataset(BaseWrapperDataset):
 
         smi = self.dataset[smi_idx]["smi"]
         pocket = self.dataset[smi_idx]["pocket"]
-        # id = self.dataset[smi_idx]['id']
+
 
         return {
             "atoms": atoms,
@@ -70,7 +70,7 @@ class TTADockingPoseDataset(BaseWrapperDataset):
             "holo_pocket_coordinates": holo_pocket_coordinates.astype(np.float32),
             "smi": smi,
             "pocket": pocket,
-            # 'id': id,
+
         }
 
     def __getitem__(self, index: int):

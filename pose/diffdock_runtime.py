@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from argparse import Namespace
 import hashlib
+import os
 import json
 from argparse import Namespace
 from functools import partial
@@ -59,7 +60,7 @@ def extract_rotatable_bond_metadata(graph):
 class DiffDockRuntime:
     def __init__(
         self,
-        checkpoint_root="/data/coedesign/CoEDesign/checkpoints",
+        checkpoint_root=Path(__file__).resolve().parents[1] / "checkpoints",
         device="cuda:0",
         esm_cache_dir=None,
         esm_model_path=None,
@@ -68,11 +69,11 @@ class DiffDockRuntime:
         import yaml
 
         self.checkpoint_root = Path(checkpoint_root).expanduser().resolve()
-        self.score_dir = self.checkpoint_root / "score_model"
+        self.score_dir = self.checkpoint_root / "DiffDock-L/score_model"
         self.parameters_path = self.score_dir / "model_parameters.yml"
         self.weights_path = self.score_dir / "best_ema_inference_epoch_model.pt"
-        self.esm_cache_dir = Path(esm_cache_dir) if esm_cache_dir else self.checkpoint_root / "protein_esm"
-        self.esm_model_path = Path(esm_model_path) if esm_model_path else self.checkpoint_root / "esm2_t33_650M_UR50D.pt"
+        self.esm_cache_dir = Path(esm_cache_dir) if esm_cache_dir else self.checkpoint_root / "ESM-2/protein_esm"
+        self.esm_model_path = Path(esm_model_path) if esm_model_path else self.checkpoint_root / "ESM-2/esm2_t33_650M_UR50D.pt"
         self.device = torch.device(device)
         for path in (self.parameters_path, self.weights_path):
             if not path.is_file():
@@ -84,6 +85,7 @@ class DiffDockRuntime:
         if not isinstance(parameters, dict):
             raise ValueError(f"Invalid DiffDock-L model configuration: {self.parameters_path}")
         self.config = ModelConfig(**parameters)
+        os.environ["COEDESIGN_CHECKPOINT_ROOT"] = str(self.checkpoint_root)
         from diffdock.utils.diffusion_utils import t_to_sigma
         from diffdock.utils.utils import get_model
 
@@ -173,7 +175,7 @@ class DiffDockRuntime:
                 str(self.esm_model_path)
             )
 
-        # esm_model, alphabet = esm.pretrained.load_model_and_alphabet(str(self.esm_model_path))
+
         esm_model = esm_model.eval().to(self.device)
         batch_converter = alphabet.get_batch_converter()
         embeddings = []

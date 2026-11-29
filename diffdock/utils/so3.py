@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from tqdm import tqdm
 import numpy as np
 import torch
@@ -16,25 +17,25 @@ X_N = 2000
 omegas = np.linspace(0, np.pi, X_N + 1)[1:]
 
 
-def _compose(r1, r2):  # R1 @ R2 but for Euler vecs
+def _compose(r1, r2):
     return Rotation.from_matrix(Rotation.from_rotvec(r1).as_matrix() @ Rotation.from_rotvec(r2).as_matrix()).as_rotvec()
 
 
-def _expansion(omega, eps, L=2000):  # the summation term only
+def _expansion(omega, eps, L=2000):
     l_vec = np.arange(L).reshape(-1, 1)
     p = ((2 * l_vec + 1) * np.exp(-l_vec * (l_vec + 1) * eps ** 2 / 2)
          * np.sin(omega * (l_vec + 1 / 2)) / np.sin(omega / 2)).sum(0)
     return p
 
 
-def _density(expansion, omega, marginal=True):  # if marginal, density over [0, pi], else over SO(3)
+def _density(expansion, omega, marginal=True):
     if marginal:
         return expansion * (1 - np.cos(omega)) / np.pi
     else:
-        return expansion / 8 / np.pi ** 2  # the constant factor doesn't affect any actual calculations though
+        return expansion / 8 / np.pi ** 2
 
 
-def _score(exp, omega, eps, L=2000):  # score of density over SO(3)
+def _score(exp, omega, eps, L=2000):
     l_vec = np.arange(L).reshape(-1, 1)
     hi = np.sin((l_vec + 1 / 2) * omega)
     dhi = (l_vec + 1 / 2) * np.cos((l_vec + 1 / 2) * omega)
@@ -44,27 +45,30 @@ def _score(exp, omega, eps, L=2000):  # score of density over SO(3)
     return dSigma / exp
 
 
-if os.path.exists('/data/coedesign/CoEDesign/checkpoints/.so3_omegas_array4.npy'):
-    _omegas_array = np.load('/data/coedesign/CoEDesign/checkpoints/.so3_omegas_array4.npy')
-    _cdf_vals = np.load('/data/coedesign/CoEDesign/checkpoints/.so3_cdf_vals4.npy')
-    _score_norms = np.load('/data/coedesign/CoEDesign/checkpoints/.so3_score_norms4.npy')
-    _exp_score_norms = np.load('/data/coedesign/CoEDesign/checkpoints/.so3_exp_score_norms4.npy')
+CACHE_DIR = Path(os.environ.get("COEDESIGN_CHECKPOINT_ROOT", Path(__file__).resolve().parents[2] / "checkpoints")) / "DiffDock-L"
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+if os.path.exists(CACHE_DIR / '.so3_omegas_array4.npy'):
+    _omegas_array = np.load(CACHE_DIR / '.so3_omegas_array4.npy')
+    _cdf_vals = np.load(CACHE_DIR / '.so3_cdf_vals4.npy')
+    _score_norms = np.load(CACHE_DIR / '.so3_score_norms4.npy')
+    _exp_score_norms = np.load(CACHE_DIR / '.so3_exp_score_norms4.npy')
 else:
     _eps_array = 10 ** np.linspace(np.log10(MIN_EPS), np.log10(MAX_EPS), N_EPS)
     _omegas_array = np.linspace(0, np.pi, X_N + 1)[1:]
 
     _exp_vals = np.asarray([_expansion(_omegas_array, eps) for eps in tqdm(_eps_array)])
-    # _exp_vals = np.asarray(Parallel(n_jobs=64, backend="multiprocessing")(delayed(_expansion)(_omegas_array, eps)  for eps in tqdm(_eps_array)))
+
     _pdf_vals = np.asarray([_density(_exp, _omegas_array, marginal=True) for _exp in tqdm(_exp_vals)])
     _cdf_vals = np.asarray([_pdf.cumsum() / X_N * np.pi for _pdf in tqdm(_pdf_vals)])
     _score_norms = np.asarray([_score(_exp_vals[i], _omegas_array, _eps_array[i]) for i in tqdm(range(len(_eps_array)))])
 
     _exp_score_norms = np.sqrt(np.sum(_score_norms**2 * _pdf_vals, axis=1) / np.sum(_pdf_vals, axis=1) / np.pi)
 
-    np.save('/data/coedesign/CoEDesign/checkpoints/.so3_omegas_array4.npy', _omegas_array)
-    np.save('/data/coedesign/CoEDesign/checkpoints/.so3_cdf_vals4.npy', _cdf_vals)
-    np.save('/data/coedesign/CoEDesign/checkpoints/.so3_score_norms4.npy', _score_norms)
-    np.save('/data/coedesign/CoEDesign/checkpoints/.so3_exp_score_norms4.npy', _exp_score_norms)
+    np.save(CACHE_DIR / '.so3_omegas_array4.npy', _omegas_array)
+    np.save(CACHE_DIR / '.so3_cdf_vals4.npy', _cdf_vals)
+    np.save(CACHE_DIR / '.so3_score_norms4.npy', _score_norms)
+    np.save(CACHE_DIR / '.so3_exp_score_norms4.npy', _exp_score_norms)
 
 def sample(eps):
     eps_idx = (np.log10(eps) - np.log10(MIN_EPS)) / (np.log10(MAX_EPS) - np.log10(MIN_EPS)) * N_EPS

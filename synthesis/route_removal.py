@@ -247,7 +247,7 @@ def _validate_removal_site(
         )
     )
 
-    # Current curated retrosynthesis routes are binary.
+
     if len(reactant_ids) != 2:
         raise ValueError(
             "REMOVAL currently requires a binary reaction; "
@@ -334,8 +334,8 @@ def _splice_promoted_subtree(
 
     source_to_new = {}
 
-    # DFS preorder.  When traversal reaches the product that should disappear,
-    # jump directly to the promoted sibling subtree.
+
+
     stack = [
         (
             source_route.get_root_id(),
@@ -407,7 +407,7 @@ def _splice_promoted_subtree(
             )
         )
 
-        # reverse for deterministic DFS preorder
+
         for child_id in reversed(
             child_ids
         ):
@@ -564,8 +564,8 @@ def _replay_ancestor_reactions(
         spliced_route
     ]
 
-    # Reserve the entire original route namespace, including lineages removed
-    # by this edit.  New lineages therefore never reuse an old identifier.
+
+
     source_reserved_route_inks = (
         _all_route_inks(
             source_route
@@ -674,9 +674,9 @@ def _replay_ancestor_reactions(
                         )
                     )
                 except AtomLineageError:
-                    # The reaction product claims that one persistent atom
-                    # lineage changed chemical element.  Reject only this
-                    # provenance-invalid outcome and keep testing alternatives.
+
+
+
                     continue
 
                 source_parent_product_id = (
@@ -721,8 +721,8 @@ def _replay_ancestor_reactions(
                     restored_product_smiles,
                 )
 
-                # No graph topology changes here, but atom_map_info must match
-                # the newly generated parent molecule before the next replay.
+
+
                 candidate.refresh_metadata()
 
                 signature = (
@@ -853,9 +853,9 @@ def remove_at_node(
         )
     )
 
-    # If the removed reaction belonged directly to the route root there are
-    # no ancestor reactions to replay; the promoted sibling route is already
-    # the final edited route.
+
+
+
     if not ancestor_reaction_ids:
         variants = [
             spliced

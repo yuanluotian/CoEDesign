@@ -353,9 +353,9 @@ def restore_conserved_tetrahedral_stereo(
             target_tag
         )
 
-        # Recompute stereochemical perception after each assignment.  If the
-        # edited molecule no longer regards this atom as stereogenic, do not
-        # force a meaningless tetrahedral tag.
+
+
+
         Chem.AssignStereochemistry(
             product,
             cleanIt=True,

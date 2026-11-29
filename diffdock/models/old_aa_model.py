@@ -4,7 +4,7 @@ from torch import nn
 from torch.nn import functional as F
 from torch_geometric.nn import radius, radius_graph
 from diffdock.utils.pyg_scatter import scatter, scatter_mean
-# from utils._torch_scatter import scatter, scatter_mean, radius, radius_graph
+
 import numpy as np
 from e3nn.nn import BatchNorm
 
@@ -63,7 +63,7 @@ class AAOldModel(torch.nn.Module):
         self.fixed_center_conv = fixed_center_conv
         self.no_aminoacid_identities = no_aminoacid_identities
 
-        # embedding layers
+
         atom_encoder_class = OldAtomEncoder if use_old_atom_encoder else AtomEncoder
         self.lig_node_embedding = atom_encoder_class(emb_dim=ns, feature_dims=lig_feature_dims, sigma_embed_dim=sigma_embed_dim)
         self.lig_edge_embedding = nn.Sequential(nn.Linear(in_lig_edge_features + sigma_embed_dim + distance_embed_dim, ns),nn.ReLU(),nn.Dropout(dropout),nn.Linear(ns, ns))
@@ -97,7 +97,7 @@ class AAOldModel(torch.nn.Module):
                 f'{ns}x0e + {nv}x1o + {nv}x1e + {ns}x0o'
             ]
 
-        # convolutional layers
+
         conv_layers = []
         for i in range(num_conv_layers):
             in_irreps = irrep_seq[min(i, len(irrep_seq) - 1)]
@@ -112,12 +112,12 @@ class AAOldModel(torch.nn.Module):
                 'dropout': dropout
             }
 
-            for _ in range(9): # 3 intra & 6 inter per each layer
+            for _ in range(9):
                 conv_layers.append(OldTensorProductConvLayer(**parameters))
 
         self.conv_layers = nn.ModuleList(conv_layers)
 
-        # confidence and affinity prediction layers
+
         if self.confidence_mode:
             if self.affinity_prediction:
                 if self.parallel > 1:
@@ -153,7 +153,7 @@ class AAOldModel(torch.nn.Module):
                 )
 
         else:
-            # convolution for translational and rotational scores
+
             self.center_distance_expansion = GaussianSmearing(0.0, center_max_distance, distance_embed_dim)
             self.center_edge_embedding = nn.Sequential(
                 nn.Linear(distance_embed_dim + sigma_embed_dim, ns),
@@ -176,7 +176,7 @@ class AAOldModel(torch.nn.Module):
             self.rot_final_layer = nn.Sequential(nn.Linear(1 + sigma_embed_dim, ns),nn.Dropout(dropout), nn.ReLU(), nn.Linear(ns, 1))
 
             if not no_torsion:
-                # convolution for torsional score
+
                 self.final_edge_embedding = nn.Sequential(
                     nn.Linear(distance_embed_dim, ns),
                     nn.ReLU(),
@@ -209,22 +209,22 @@ class AAOldModel(torch.nn.Module):
         else:
             tr_sigma, rot_sigma, tor_sigma = [data.complex_t[noise_type] for noise_type in ['tr', 'rot', 'tor']]
 
-        # build ligand graph
+
         lig_node_attr, lig_edge_index, lig_edge_attr, lig_edge_sh, lig_edge_weight = self.build_lig_conv_graph(data)
         lig_node_attr = self.lig_node_embedding(lig_node_attr)
         lig_edge_attr = self.lig_edge_embedding(lig_edge_attr)
 
-        # build receptor graph
+
         rec_node_attr, rec_edge_index, rec_edge_attr, rec_edge_sh, rec_edge_weight = self.build_rec_conv_graph(data)
         rec_node_attr = self.rec_node_embedding(rec_node_attr)
         rec_edge_attr = self.rec_edge_embedding(rec_edge_attr)
 
-        # build atom graph
+
         atom_node_attr, atom_edge_index, atom_edge_attr, atom_edge_sh, atom_edge_weight = self.build_atom_conv_graph(data)
         atom_node_attr = self.atom_node_embedding(atom_node_attr)
         atom_edge_attr = self.atom_edge_embedding(atom_edge_attr)
 
-        # build cross graph
+
         cross_cutoff = (tr_sigma * 3 + 20).unsqueeze(1) if self.dynamic_max_cross else self.cross_max_distance
         lr_edge_index, lr_edge_attr, lr_edge_sh, lr_edge_weight, la_edge_index, la_edge_attr, \
             la_edge_sh, la_edge_weight, ar_edge_index, ar_edge_attr, ar_edge_sh, ar_edge_weight = \
@@ -234,7 +234,7 @@ class AAOldModel(torch.nn.Module):
         ar_edge_attr = self.ar_edge_embedding(ar_edge_attr)
 
         for l in range(self.num_conv_layers):
-            # LIGAND updates
+
             lig_edge_attr_ = torch.cat([lig_edge_attr, lig_node_attr[lig_edge_index[0], :self.ns], lig_node_attr[lig_edge_index[1], :self.ns]], -1)
             lig_update = self.conv_layers[9*l](lig_node_attr, lig_edge_index, lig_edge_attr_, lig_edge_sh, edge_weight=lig_edge_weight)
 
@@ -246,9 +246,9 @@ class AAOldModel(torch.nn.Module):
             la_update = self.conv_layers[9*l+2](atom_node_attr, la_edge_index, la_edge_attr_, la_edge_sh,
                                                 out_nodes=lig_node_attr.shape[0], edge_weight=la_edge_weight)
 
-            if l != self.num_conv_layers-1:  # last layer optimisation
+            if l != self.num_conv_layers-1:
 
-                # ATOM UPDATES
+
                 atom_edge_attr_ = torch.cat([atom_edge_attr, atom_node_attr[atom_edge_index[0], :self.ns], atom_node_attr[atom_edge_index[1], :self.ns]], -1)
                 atom_update = self.conv_layers[9*l+3](atom_node_attr, atom_edge_index, atom_edge_attr_, atom_edge_sh, edge_weight=atom_edge_weight)
 
@@ -259,7 +259,7 @@ class AAOldModel(torch.nn.Module):
                 ar_edge_attr_ = torch.cat([ar_edge_attr, atom_node_attr[ar_edge_index[0], :self.ns], rec_node_attr[ar_edge_index[1], :self.ns]],-1)
                 ar_update = self.conv_layers[9*l+5](rec_node_attr, ar_edge_index, ar_edge_attr_, ar_edge_sh, out_nodes=atom_node_attr.shape[0], edge_weight=ar_edge_weight)
 
-                # RECEPTOR updates
+
                 rec_edge_attr_ = torch.cat([rec_edge_attr, rec_node_attr[rec_edge_index[0], :self.ns], rec_node_attr[rec_edge_index[1], :self.ns]], -1)
                 rec_update = self.conv_layers[9*l+6](rec_node_attr, rec_edge_index, rec_edge_attr_, rec_edge_sh, edge_weight=rec_edge_weight)
 
@@ -271,17 +271,17 @@ class AAOldModel(torch.nn.Module):
                 ra_update = self.conv_layers[9*l+8](atom_node_attr, torch.flip(ar_edge_index, dims=[0]), ra_edge_attr_,
                                                     ar_edge_sh, out_nodes=rec_node_attr.shape[0], edge_weight=ar_edge_weight)
 
-            # padding original features and update features with residual updates
+
             lig_node_attr = F.pad(lig_node_attr, (0, lig_update.shape[-1] - lig_node_attr.shape[-1]))
             lig_node_attr = lig_node_attr + lig_update + la_update + lr_update
 
-            if l != self.num_conv_layers - 1:  # last layer optimisation
+            if l != self.num_conv_layers - 1:
                 atom_node_attr = F.pad(atom_node_attr, (0, atom_update.shape[-1] - atom_node_attr.shape[-1]))
                 atom_node_attr = atom_node_attr + atom_update + al_update + ar_update
                 rec_node_attr = F.pad(rec_node_attr, (0, rec_update.shape[-1] - rec_node_attr.shape[-1]))
                 rec_node_attr = rec_node_attr + rec_update + ra_update + rl_update
 
-        # confidence and affinity prediction
+
         if self.confidence_mode:
             scalar_lig_attr = torch.cat([lig_node_attr[:,:self.ns],lig_node_attr[:,-self.ns:]], dim=1) if self.num_conv_layers >= 3 else lig_node_attr[:,:self.ns]
             confidence = self.confidence_predictor(scatter_mean(scalar_lig_attr, data['ligand'].batch if self.parallel == 1 else data['ligand'].batch_parallel, dim=0)).squeeze(dim=-1)
@@ -296,7 +296,7 @@ class AAOldModel(torch.nn.Module):
             return confidence
         assert self.parallel == 1
 
-        # compute translational and rotational score vectors
+
         center_edge_index, center_edge_attr, center_edge_sh = self.build_center_conv_graph(data)
         center_edge_attr = self.center_edge_embedding(center_edge_attr)
         if self.fixed_center_conv:
@@ -312,10 +312,10 @@ class AAOldModel(torch.nn.Module):
             data.graph_sigma_emb = torch.cat([self.timestep_emb_func(data.complex_t[noise_type]) for noise_type in ['tr', 'rot', 'tor']], dim=1)
         elif self.asyncronous_noise_schedule:
             data.graph_sigma_emb = self.timestep_emb_func(data.complex_t['t'])
-        else:  # tr rot and tor noise is all the same in this case
+        else:
             data.graph_sigma_emb = self.timestep_emb_func(data.complex_t['tr'])
 
-        # adjust the magniture of the score vectors
+
         tr_norm = torch.linalg.vector_norm(tr_pred, dim=1).unsqueeze(1)
         tr_pred = tr_pred / tr_norm * self.tr_final_layer(torch.cat([tr_norm, data.graph_sigma_emb], dim=1))
 
@@ -328,7 +328,7 @@ class AAOldModel(torch.nn.Module):
 
         if self.no_torsion or data['ligand'].edge_mask.sum() == 0: return tr_pred, rot_pred, torch.empty(0,device=self.device)
 
-        # torsional components
+
         tor_bonds, tor_edge_index, tor_edge_attr, tor_edge_sh, tor_edge_weight = self.build_bond_conv_graph(data)
         tor_bond_vec = data['ligand'].pos[tor_bonds[1]] - data['ligand'].pos[tor_bonds[0]]
         tor_bond_attr = lig_node_attr[tor_bonds[0]] + lig_node_attr[tor_bonds[1]]
@@ -355,7 +355,7 @@ class AAOldModel(torch.nn.Module):
         return 1.0
 
     def build_lig_conv_graph(self, data):
-        # build the graph between ligand atoms
+
         if self.separate_noise_schedule:
             data['ligand'].node_sigma_emb = torch.cat(
                 [self.timestep_emb_func(data['ligand'].node_t[noise_type]) for noise_type in ['tr', 'rot', 'tor']],
@@ -364,7 +364,7 @@ class AAOldModel(torch.nn.Module):
             data['ligand'].node_sigma_emb = self.timestep_emb_func(data['ligand'].node_t['t'])
         else:
             data['ligand'].node_sigma_emb = self.timestep_emb_func(
-                data['ligand'].node_t['tr'])  # tr rot and tor noise is all the same
+                data['ligand'].node_t['tr'])
 
         if self.parallel == 1:
             radius_edges = radius_graph(data['ligand'].pos, self.lig_max_radius, data['ligand'].batch)
@@ -397,7 +397,7 @@ class AAOldModel(torch.nn.Module):
         return node_attr, edge_index, edge_attr, edge_sh, edge_weight
 
     def build_rec_conv_graph(self, data):
-        # build the graph between receptor residues
+
         if self.separate_noise_schedule:
             data['receptor'].node_sigma_emb = torch.cat(
                 [self.timestep_emb_func(data['receptor'].node_t[noise_type]) for noise_type in ['tr', 'rot', 'tor']],
@@ -406,14 +406,14 @@ class AAOldModel(torch.nn.Module):
             data['receptor'].node_sigma_emb = self.timestep_emb_func(data['receptor'].node_t['t'])
         else:
             data['receptor'].node_sigma_emb = self.timestep_emb_func(
-                data['receptor'].node_t['tr'])  # tr rot and tor noise is all the same
+                data['receptor'].node_t['tr'])
         node_attr = torch.cat([data['receptor'].x, data['receptor'].node_sigma_emb], 1)
 
-        # this assumes the edges were already created in preprocessing since protein's structure is fixed
+
         edge_index = data['receptor', 'receptor'].edge_index
         src, dst = edge_index
         edge_vec = data['receptor'].pos[dst.long()] - data['receptor'].pos[src.long()]
-        #assert torch.all(edge_vec.norm(dim=-1) < self.rec_max_radius)
+
 
         edge_length_emb = self.rec_distance_expansion(edge_vec.norm(dim=-1))
         edge_sigma_emb = data['receptor'].node_sigma_emb[edge_index[0].long()]
@@ -424,16 +424,16 @@ class AAOldModel(torch.nn.Module):
         return node_attr, edge_index, edge_attr, edge_sh, edge_weight
 
     def build_atom_conv_graph(self, data):
-        # build the graph between receptor atoms
+
         if self.separate_noise_schedule:
             data['atom'].node_sigma_emb = torch.cat([self.timestep_emb_func(data['atom'].node_t[noise_type]) for noise_type in ['tr', 'rot', 'tor']],dim=1)
         elif self.asyncronous_noise_schedule:
             data['atom'].node_sigma_emb = self.timestep_emb_func(data['atom'].node_t['t'])
         else:
-            data['atom'].node_sigma_emb = self.timestep_emb_func(data['atom'].node_t['tr'])  # tr rot and tor noise is all the same
+            data['atom'].node_sigma_emb = self.timestep_emb_func(data['atom'].node_t['tr'])
         node_attr = torch.cat([data['atom'].x, data['atom'].node_sigma_emb], 1)
 
-        # this assumes the edges were already created in preprocessing since protein's structure is fixed
+
         edge_index = data['atom', 'atom'].edge_index
         src, dst = edge_index
         edge_vec = data['atom'].pos[dst.long()] - data['atom'].pos[src.long()]
@@ -447,11 +447,11 @@ class AAOldModel(torch.nn.Module):
         return node_attr, edge_index, edge_attr, edge_sh, edge_weight
 
     def build_cross_conv_graph(self, data, lr_cross_distance_cutoff):
-        # build the cross edges between ligan atoms, receptor residues and receptor atoms
 
-        # LIGAND to RECEPTOR
+
+
         if torch.is_tensor(lr_cross_distance_cutoff):
-            # different cutoff for every graph
+
             lr_edge_index = radius(data['receptor'].pos / lr_cross_distance_cutoff[data['receptor'].batch],
                                 data['ligand'].pos / lr_cross_distance_cutoff[data['ligand'].batch], 1,
                                 data['receptor'].batch, data['ligand'].batch, max_num_neighbors=10000)
@@ -469,7 +469,7 @@ class AAOldModel(torch.nn.Module):
             if torch.is_tensor(lr_cross_distance_cutoff) else lr_cross_distance_cutoff
         lr_edge_weight = self.get_edge_weight(lr_edge_vec, cutoff_d)
 
-        # LIGAND to ATOM
+
         la_edge_index = radius(data['atom'].pos, data['ligand'].pos, self.lig_max_radius,
                                data['atom'].batch, data['ligand'].batch, max_num_neighbors=10000)
 
@@ -480,7 +480,7 @@ class AAOldModel(torch.nn.Module):
         la_edge_sh = o3.spherical_harmonics(self.sh_irreps, la_edge_vec, normalize=True, normalization='component')
         la_edge_weight = self.get_edge_weight(la_edge_vec, self.lig_max_radius)
 
-        # ATOM to RECEPTOR
+
         ar_edge_index = data['atom', 'receptor'].edge_index
         ar_edge_vec = data['receptor'].pos[ar_edge_index[1].long()] - data['atom'].pos[ar_edge_index[0].long()]
         ar_edge_length_emb = self.rec_distance_expansion(ar_edge_vec.norm(dim=-1))
@@ -493,8 +493,8 @@ class AAOldModel(torch.nn.Module):
                la_edge_sh, la_edge_weight, ar_edge_index, ar_edge_attr, ar_edge_sh, ar_edge_weight
 
     def build_center_conv_graph(self, data):
-        # build the filter for the convolution of the center with the ligand atoms
-        # for translational and rotational score
+
+
         edge_index = torch.cat([data['ligand'].batch.unsqueeze(0), torch.arange(len(data['ligand'].batch)).to(data['ligand'].x.device).unsqueeze(0)], dim=0)
 
         center_pos, count = torch.zeros((data.num_graphs, 3)).to(data['ligand'].x.device), torch.zeros((data.num_graphs, 3)).to(data['ligand'].x.device)
@@ -509,7 +509,7 @@ class AAOldModel(torch.nn.Module):
         return edge_index, edge_attr, edge_sh
 
     def build_bond_conv_graph(self, data):
-        # build graph for the pseudotorque layer
+
         bonds = data['ligand', 'ligand'].edge_index[:, data['ligand'].edge_mask].long()
         bond_pos = (data['ligand'].pos[bonds[0]] + data['ligand'].pos[bonds[1]]) / 2
         bond_batch = data['ligand'].batch[bonds[0]]

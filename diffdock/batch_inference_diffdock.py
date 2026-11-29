@@ -28,14 +28,14 @@ def main():
         return data
     
     parser = argparse.ArgumentParser()
-    parser.add_argument("--device", type=int, default=0) # 0
-    parser.add_argument("--diffdock-checkpoint", type=str) # /home/luotian/data/HelixSyn/diffdock
-    parser.add_argument("--protein-file", type=str) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
-    parser.add_argument("--inp-pkl", type=str) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
-    parser.add_argument("--ret-dir", type=str) # /home/luotian/HelixSyn_v2/tmp
-    parser.add_argument("--inference-steps", type=int, default=10) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
-    parser.add_argument("--start-step", type=int, default=5) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
-    parser.add_argument("--n-confs", type=int, default=10) # /home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb
+    parser.add_argument("--device", type=int, default=0)
+    parser.add_argument("--diffdock-checkpoint", type=str)
+    parser.add_argument("--protein-file", type=str)
+    parser.add_argument("--inp-pkl", type=str)
+    parser.add_argument("--ret-dir", type=str)
+    parser.add_argument("--inference-steps", type=int, default=10)
+    parser.add_argument("--start-step", type=int, default=5)
+    parser.add_argument("--n-confs", type=int, default=10)
     parser.add_argument("--esm-dir", default="checkpoints/protein_esm")
     opt = parser.parse_args()
 
@@ -44,7 +44,7 @@ def main():
     from diffdock.utils.utils import get_model, crop_beyond
     from diffdock.utils.diffusion_utils import set_time, modify_conformer_batch, axis_angle_to_matrix, modify_conformer_torsion_angles, rigid_transform_Kabsch_3D_torch
     from diffdock.utils.diffusion_utils import t_to_sigma as t_to_sigma_compl, get_t_schedule
-    # from inference_utils import InferenceDataset
+
     from diffdock.datasets.process_mols import read_molecule, get_lig_graph_with_matching, moad_extract_receptor_structure, write_mol_with_coords
 
     class InferenceDataset(Dataset):
@@ -82,34 +82,34 @@ def main():
             name, protein_file, ligand_description, lm_embedding = \
                 self.complex_names[idx], self.protein_file, self.ligand_descriptions[idx], self.protein_lm_embeddings
 
-            # build the pytorch geometric heterogeneous graph
+
             complex_graph = HeteroData()
             complex_graph['name'] = name
 
-            # parse the ligand, either from file or smile
-            try:
-                # mol = MolFromSmiles(ligand_description)  # check if it is a smiles or a path
 
-                # if mol is not None:
-                #     mol = AddHs(mol)
-                #     generate_conformer(mol)
-                # else:
+            try:
+
+
+
+
+
+
                 mol = read_molecule(ligand_description, remove_hs=False, sanitize=True)
                 if mol is None:
                     raise Exception('RDKit could not read the molecule ', ligand_description)
-                # mol.RemoveAllConformers()
+
                 mol = AddHs(mol)
-                # generate_conformer(mol)
+
             except Exception as e:
                 print('Failed to read molecule ', ligand_description, ' We are skipping it. The reason is the exception: ', e)
                 complex_graph['success'] = False
                 return complex_graph
             
-            # from rdkit import Chem
-            # complex_graph['smiles'] = Chem.MolToSmiles(mol)
+
+
 
             try:
-                # parse the receptor from the pdb file
+
                 get_lig_graph_with_matching(mol, complex_graph, popsize=None, maxiter=None, matching=False, keep_original=False,
                                             num_conformers=1, remove_hs=self.remove_hs)
                 
@@ -131,16 +131,16 @@ def main():
                 complex_graph['success'] = False
                 return complex_graph
             
-            # protein_center = torch.mean(complex_graph['receptor'].pos, dim=0, keepdim=True)
-            # complex_graph['receptor'].pos -= protein_center
-            # if self.all_atoms:
-            #     complex_graph['atom'].pos -= protein_center
 
-            # ligand_center = torch.mean(complex_graph['ligand'].pos, dim=0, keepdim=True)
-            # complex_graph['ligand'].pos -= ligand_center
 
-            # complex_graph.original_center = protein_center
-            # complex_graph.original_lig_center = ligand_center
+
+
+
+
+
+
+
+
             complex_graph.mol = mol
             complex_graph['success'] = True
             return complex_graph
@@ -183,7 +183,7 @@ def main():
         batch_size=N+1
         trajectory = []
         if return_features:
-            # lig_features, rec_features = [], []
+
             assert batch_size >= N, "Not implemented yet"
         loader = DataLoader(data_list, batch_size=batch_size)
         assert not (return_full_trajectory or return_features or pivot), "Not implemented yet in new inference version"
@@ -211,7 +211,7 @@ def main():
                     tr_sigma, rot_sigma, tor_sigma = t_to_sigma(t_tr, t_rot, t_tor)
 
                     if hasattr(model_args, 'crop_beyond') and model_args.crop_beyond is not None:
-                        #print('Cropping beyond', tr_sigma * 3 + model_args.crop_beyond, 'for score model')
+
                         mod_complex_graph_batch = copy.deepcopy(complex_graph_batch).to_data_list()
                         for batch in mod_complex_graph_batch:
                             crop_beyond(batch, tr_sigma * 3 + model_args.crop_beyond, model_args.all_atoms)
@@ -350,9 +350,9 @@ def main():
             return data_list, confidence, trajectory
         elif return_features:
             return
-            # lig_features = torch.cat(lig_features, dim=0)
-            # rec_features = torch.cat(rec_features, dim=0)
-            # return data_list, confidence, lig_features, rec_features
+
+
+
 
         return data_list, confidence, trajectory, torch.stack(lig_features, dim=0).permute(1,0,2).numpy()
 
@@ -361,12 +361,12 @@ def main():
     with open('{}/score_model/model_parameters.yml'.format(opt.diffdock_checkpoint)) as f:
         score_model_args = Namespace(**yaml.full_load(f))
 
-    # print(score_model_args)
+
 
     with open('{}/confidence_model/model_parameters.yml'.format(opt.diffdock_checkpoint)) as f:
         confidence_args = Namespace(**yaml.full_load(f))
 
-    # print(confidence_args)
+
 
     device = torch.device(opt.device)
 

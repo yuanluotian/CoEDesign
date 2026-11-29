@@ -1,4 +1,4 @@
-# From Nick Polizzi
+
 import numpy as np
 from collections import defaultdict
 import prody as pr
@@ -77,7 +77,7 @@ def get_coords(prody_pdb):
 def get_onehot_sequence(seq):
     onehot = np.zeros((len(seq), 20))
     for i, aa in enumerate(seq):
-        idx = aa_short2aa_idx[aa] if aa in aa_short2aa_idx else 7 # 7 is the index for GLY
+        idx = aa_short2aa_idx[aa] if aa in aa_short2aa_idx else 7
         onehot[i, idx] = 1
     return onehot
 
@@ -121,26 +121,3 @@ def get_chi_angles(coords, seq, return_onehot=False):
     if return_onehot:
         return _get_chi_angles(coords, dihedral_indices), onehot
     return _get_chi_angles(coords, dihedral_indices)
-
-
-def test_get_chi_angles(print_chi_angles=False):
-    # need internet connection of '6w70.pdb' in working directory
-    pdb = pr.parsePDB('6w70')
-    prody_pdb = pdb.select('chain A')
-    chi_angles = get_chi_angles(prody_pdb)
-    assert chi_angles.shape == (prody_pdb.ca.numAtoms(), 4)
-    assert chi_angles[0,0] < 56.0 and chi_angles[0,0] > 55.0
-    print('test_get_chi_angles passed')
-    try:
-        os.remove('6w70.pdb.gz')
-    except:
-        pass
-    if print_chi_angles:
-        print(chi_angles)
-    return True
-
-
-if __name__ == '__main__':
-    test_get_chi_angles(print_chi_angles=True)
-
-

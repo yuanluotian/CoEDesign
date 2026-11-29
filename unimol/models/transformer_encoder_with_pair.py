@@ -72,7 +72,7 @@ class TransformerEncoderWithPair(nn.Module):
         x = self.emb_layer_norm(emb)
         x = F.dropout(x, p=self.emb_dropout, training=self.training)
 
-        # account for padding while computing the representation
+
         if padding_mask is not None:
             x = x * (1 - padding_mask.unsqueeze(-1).type_as(x))
         input_attn_mask = attn_mask
@@ -80,7 +80,7 @@ class TransformerEncoderWithPair(nn.Module):
 
         def fill_attn_mask(attn_mask, padding_mask, fill_val=float("-inf")):
             if attn_mask is not None and padding_mask is not None:
-                # merge key_padding_mask and attn_mask
+
                 attn_mask = attn_mask.view(x.size(0), -1, seq_len, seq_len)
                 attn_mask.masked_fill_(
                     padding_mask.unsqueeze(1).unsqueeze(2).to(torch.bool),

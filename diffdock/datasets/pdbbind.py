@@ -106,7 +106,7 @@ class NoiseTransform(BaseTransform):
         data.tor_sigma_edge = None if self.no_torsion else np.ones(data['ligand'].edge_mask.sum()) * tor_sigma
 
         if data['ligand'].pos.shape[0] == 1:
-            # if the ligand is a single atom, the rotational score is always 0
+
             data.rot_score = data.rot_score * 0
 
         if self.crop_beyond_cutoff is not None:
@@ -231,7 +231,7 @@ class PDBBind(Dataset):
         else:
             lm_embeddings_chains_all = [None] * len(complex_names_all)
 
-        # running preprocessing in parallel on multiple workers and saving the progress every 1000 complexes
+
         list_indices = list(range(len(complex_names_all)//1000+1))
         random.shuffle(list_indices)
         for i in list_indices:
@@ -260,7 +260,7 @@ class PDBBind(Dataset):
         ligands_list = []
         print('Reading molecules and generating local structures with RDKit')
         for ligand_description in tqdm(self.ligand_descriptions):
-            mol = MolFromSmiles(ligand_description)  # check if it is a smiles or a path
+            mol = MolFromSmiles(ligand_description)
             if mol is not None:
                 mol = AddHs(mol)
                 generate_conformer(mol)
@@ -287,7 +287,7 @@ class PDBBind(Dataset):
             lm_embeddings_chains_all = [None] * len(self.protein_path_list)
 
         print('Generating graphs for ligands and proteins')
-        # running preprocessing in parallel on multiple workers and saving the progress every 1000 complexes
+
         list_indices = list(range(len(self.protein_path_list)//1000+1))
         random.shuffle(list_indices)
         for i in list_indices:
@@ -454,7 +454,7 @@ def print_statistics(complex_graphs):
 
 def read_mol(pdbbind_dir, name, suffix='ligand', remove_hs=False):
     lig = read_molecule(os.path.join(pdbbind_dir, name, f'{name}_{suffix}.sdf'), remove_hs=remove_hs, sanitize=True)
-    if lig is None:  # read mol2 file if sdf file cannot be sanitized
+    if lig is None:
         lig = read_molecule(os.path.join(pdbbind_dir, name, f'{name}_{suffix}.mol2'), remove_hs=remove_hs, sanitize=True)
     return lig
 
@@ -464,7 +464,7 @@ def read_mols(pdbbind_dir, name, remove_hs=False):
     for file in os.listdir(os.path.join(pdbbind_dir, name)):
         if file.endswith(".sdf") and 'rdkit' not in file:
             lig = read_molecule(os.path.join(pdbbind_dir, name, file), remove_hs=remove_hs, sanitize=True)
-            if lig is None and os.path.exists(os.path.join(pdbbind_dir, name, file[:-4] + ".mol2")):  # read mol2 file if sdf file cannot be sanitized
+            if lig is None and os.path.exists(os.path.join(pdbbind_dir, name, file[:-4] + ".mol2")):
                 print('Using the .sdf file failed. We found a .mol2 file instead and are trying to use that.')
                 lig = read_molecule(os.path.join(pdbbind_dir, name, file[:-4] + ".mol2"), remove_hs=remove_hs, sanitize=True)
             if lig is not None:

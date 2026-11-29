@@ -10,9 +10,9 @@ from rdkit import Chem
 class UniMolDockingV2FeatureExtractor:
     def __init__(
         self,
-        checkpoint_path="/data/coedesign/CoEDesign/checkpoints/unimol_docking_v2_240517.pt",
-        dictionary_dir="/data/coedesign/CoEDesign/checkpoints/unimol_dicts",
-        source_dir="/data/CoEDesign/unimol",
+        checkpoint_path=Path(__file__).resolve().parents[1] / "checkpoints/Uni-Mol-Docking-V2/unimol_docking_v2_240517.pt",
+        dictionary_dir=Path(__file__).resolve().parents[1] / "checkpoints/Uni-Mol-Docking-V2/unimol_dicts",
+        source_dir=Path(__file__).resolve().parents[1] / "unimol",
         device="cuda:0",
         pocket_radius=8.0,
         max_pocket_atoms=256,

@@ -1,12 +1,12 @@
 from e3nn import o3
 import torch
-# from esm.pretrained import load_model_and_alphabet
+
 from torch import nn
 from torch.nn import functional as F
 from torch_geometric.nn import radius, radius_graph
 from torch_geometric.utils import subgraph
 from diffdock.utils.pyg_scatter import scatter_mean
-# from utils._torch_scatter import scatter, scatter_mean, radius, radius_graph
+
 import numpy as np
 
 from diffdock.models.layers import GaussianSmearing, AtomEncoder
@@ -89,7 +89,7 @@ class AAModel(torch.nn.Module):
             lm_embedding_dim = lm.embed_dim
             self.lm = lm
 
-        # embedding layers
+
         atom_encoder_class = AtomEncoder
         self.lig_node_embedding = atom_encoder_class(emb_dim=ns, feature_dims=lig_feature_dims, sigma_embed_dim=sigma_embed_dim)
         self.lig_edge_embedding = nn.Sequential(nn.Linear(in_lig_edge_features + sigma_embed_dim + distance_embed_dim, ns),nn.ReLU(),nn.Dropout(dropout),nn.Linear(ns, ns))
@@ -153,7 +153,7 @@ class AAModel(torch.nn.Module):
                 lig_emb_layers.append(layer)
             self.lig_emb_layers = nn.ModuleList(lig_emb_layers)
 
-        # convolutional layers
+
         conv_layers = []
         for i in range(num_prot_emb_layers, num_prot_emb_layers + num_conv_layers):
             in_irreps = irrep_seq[min(i, len(irrep_seq) - 1)]
@@ -174,7 +174,7 @@ class AAModel(torch.nn.Module):
             conv_layers.append(layer)
         self.conv_layers = nn.ModuleList(conv_layers)
 
-        # confidence and affinity prediction layers
+
         if self.confidence_mode:
             if self.affinity_prediction:
                 if self.parallel > 1:
@@ -226,7 +226,7 @@ class AAModel(torch.nn.Module):
                 )
 
         else:
-            # convolution for translational and rotational scores
+
             self.center_distance_expansion = GaussianSmearing(0.0, center_max_distance, distance_embed_dim)
             self.center_edge_embedding = nn.Sequential(
                 nn.Linear(distance_embed_dim + sigma_embed_dim, ns),
@@ -249,7 +249,7 @@ class AAModel(torch.nn.Module):
             self.rot_final_layer = nn.Sequential(nn.Linear(1 + sigma_embed_dim, ns),nn.Dropout(dropout), nn.ReLU(), nn.Linear(ns, 1))
 
             if not no_torsion:
-                # convolution for torsional score
+
                 self.final_edge_embedding = nn.Sequential(
                     nn.Linear(distance_embed_dim, ns),
                     nn.ReLU(),
@@ -330,21 +330,21 @@ class AAModel(torch.nn.Module):
             data['atom', 'receptor'].edge_sh = ar_edge_sh
             data['atom', 'receptor'].edge_weight = ar_edge_weight
 
-        # receptor embedding
+
         rec_sigma_emb = self.rec_sigma_embedding(self.timestep_emb_func(data.complex_t['tr']))
         rec_node_attr = data['receptor'].rec_node_attr + 0
         rec_node_attr[:, :self.ns] = rec_node_attr[:, :self.ns] + rec_sigma_emb[data['receptor'].batch]
         rec_edge_attr = data['receptor', 'receptor'].rec_edge_attr + rec_sigma_emb[data['receptor'].batch[data['receptor', 'receptor'].edge_index[0]]]
 
-        # atom embedding
+
         atom_node_attr = data['atom'].atom_node_attr + 0
         atom_node_attr[:, :self.ns] = atom_node_attr[:, :self.ns] + rec_sigma_emb[data['atom'].batch]
         atom_edge_attr = data['atom', 'atom'].atom_edge_attr + rec_sigma_emb[data['atom'].batch[data['atom', 'atom'].edge_index[0]]]
 
-        # atom-receptor embedding
+
         ar_edge_attr = data['atom', 'receptor'].edge_attr + rec_sigma_emb[data['atom'].batch[data['atom', 'receptor'].edge_index[0]]]
 
-        # ligand embedding
+
         lig_node_attr, lig_edge_index, lig_edge_attr, lig_edge_sh, lig_edge_weight = self.build_lig_conv_graph(data)
         lig_node_attr = self.lig_node_embedding(lig_node_attr)
         lig_edge_attr = self.lig_edge_embedding(lig_edge_attr)
@@ -364,7 +364,7 @@ class AAModel(torch.nn.Module):
 
     def forward(self, data):
         if self.crop_beyond is not None:
-            # TODO missing filtering atoms
+
             raise NotImplementedError
             ligand_pos = data['ligand'].pos
             receptor_pos = data['receptor'].pos
@@ -388,7 +388,7 @@ class AAModel(torch.nn.Module):
             atom_node_attr, atom_edge_index, atom_edge_attr, atom_edge_sh, atom_edge_weight, \
             ar_edge_index, ar_edge_attr, ar_edge_sh, ar_edge_weight = self.embedding(data)
 
-        # build lig cross graph
+
         cross_cutoff = (tr_sigma * 3 + 20).unsqueeze(1) if self.dynamic_max_cross else self.cross_max_distance
         lr_edge_index, lr_edge_attr, lr_edge_sh, lr_edge_weight, la_edge_index, la_edge_attr, \
             la_edge_sh, la_edge_weight = self.build_cross_lig_conv_graph(data, cross_cutoff)
@@ -432,7 +432,7 @@ class AAModel(torch.nn.Module):
 
         lig_node_attr = node_attr[:len(lig_node_attr)]
 
-        # confidence and affinity prediction
+
         if self.confidence_mode:
             scalar_lig_attr = torch.cat([lig_node_attr[:,:self.ns], lig_node_attr[:,-(self.nv if self.reduce_pseudoscalars else self.ns):] ], dim=1) \
                 if self.num_conv_layers + self.num_prot_emb_layers >= 3 else lig_node_attr[:,:self.ns]
@@ -456,7 +456,7 @@ class AAModel(torch.nn.Module):
             return confidence, atom_confidence
         assert self.parallel == 1
 
-        # compute translational and rotational score vectors
+
         center_edge_index, center_edge_attr, center_edge_sh = self.build_center_conv_graph(data)
         center_edge_attr = self.center_edge_embedding(center_edge_attr)
         if self.fixed_center_conv:
@@ -472,10 +472,10 @@ class AAModel(torch.nn.Module):
             data.graph_sigma_emb = torch.cat([self.timestep_emb_func(data.complex_t[noise_type]) for noise_type in ['tr', 'rot', 'tor']], dim=1)
         elif self.asyncronous_noise_schedule:
             data.graph_sigma_emb = self.timestep_emb_func(data.complex_t['t'])
-        else:  # tr rot and tor noise is all the same in this case
+        else:
             data.graph_sigma_emb = self.timestep_emb_func(data.complex_t['tr'])
 
-        # adjust the magniture of the score vectors
+
         tr_norm = torch.linalg.vector_norm(tr_pred, dim=1).unsqueeze(1)
         tr_pred = tr_pred / tr_norm * self.tr_final_layer(torch.cat([tr_norm, data.graph_sigma_emb], dim=1))
 
@@ -488,7 +488,7 @@ class AAModel(torch.nn.Module):
 
         if self.no_torsion or data['ligand'].edge_mask.sum() == 0: return tr_pred, rot_pred, torch.empty(0,device=self.device), None
 
-        # torsional components
+
         tor_bonds, tor_edge_index, tor_edge_attr, tor_edge_sh, tor_edge_weight = self.build_bond_conv_graph(data)
         tor_bond_vec = data['ligand'].pos[tor_bonds[1]] - data['ligand'].pos[tor_bonds[0]]
         tor_bond_attr = lig_node_attr[tor_bonds[0]] + lig_node_attr[tor_bonds[1]]
@@ -515,7 +515,7 @@ class AAModel(torch.nn.Module):
         return 1.0
 
     def build_lig_conv_graph(self, data):
-        # build the graph between ligand atoms
+
         if self.separate_noise_schedule:
             data['ligand'].node_sigma_emb = torch.cat(
                 [self.timestep_emb_func(data['ligand'].node_t[noise_type]) for noise_type in ['tr', 'rot', 'tor']],
@@ -524,7 +524,7 @@ class AAModel(torch.nn.Module):
             data['ligand'].node_sigma_emb = self.timestep_emb_func(data['ligand'].node_t['t'])
         else:
             data['ligand'].node_sigma_emb = self.timestep_emb_func(
-                data['ligand'].node_t['tr'])  # tr rot and tor noise is all the same
+                data['ligand'].node_t['tr'])
 
         if self.parallel == 1:
             radius_edges = radius_graph(data['ligand'].pos, self.lig_max_radius, data['ligand'].batch)
@@ -557,10 +557,10 @@ class AAModel(torch.nn.Module):
         return node_attr, edge_index, edge_attr, edge_sh, edge_weight
 
     def build_rec_conv_graph(self, data):
-        # build the graph between receptor residues
+
         node_attr = data['receptor'].x
 
-        # this assumes the edges were already created in preprocessing since protein's structure is fixed
+
         edge_index = data['receptor', 'receptor'].edge_index
         src, dst = edge_index
         edge_vec = data['receptor'].pos[dst.long()] - data['receptor'].pos[src.long()]
@@ -572,10 +572,10 @@ class AAModel(torch.nn.Module):
         return node_attr, edge_attr, edge_sh, edge_weight
 
     def build_atom_conv_graph(self, data):
-        # build the graph between receptor atoms
+
         node_attr = data['atom'].x
 
-        # this assumes the edges were already created in preprocessing since protein's structure is fixed
+
         edge_index = data['atom', 'atom'].edge_index
         src, dst = edge_index
         edge_vec = data['atom'].pos[dst.long()] - data['atom'].pos[src.long()]
@@ -587,11 +587,11 @@ class AAModel(torch.nn.Module):
         return node_attr, edge_attr, edge_sh, edge_weight
 
     def build_cross_lig_conv_graph(self, data, lr_cross_distance_cutoff):
-        # build the cross edges between ligand atoms and receptor residues + atoms
 
-        # LIGAND to RECEPTOR
+
+
         if torch.is_tensor(lr_cross_distance_cutoff):
-            # different cutoff for every graph
+
             lr_edge_index = radius(data['receptor'].pos / lr_cross_distance_cutoff[data['receptor'].batch],
                                 data['ligand'].pos / lr_cross_distance_cutoff[data['ligand'].batch], 1,
                                 data['receptor'].batch, data['ligand'].batch, max_num_neighbors=10000)
@@ -609,7 +609,7 @@ class AAModel(torch.nn.Module):
             if torch.is_tensor(lr_cross_distance_cutoff) else lr_cross_distance_cutoff
         lr_edge_weight = self.get_edge_weight(lr_edge_vec, cutoff_d)
 
-        # LIGAND to ATOM
+
         la_edge_index = radius(data['atom'].pos, data['ligand'].pos, self.lig_max_radius,
                                data['atom'].batch, data['ligand'].batch, max_num_neighbors=10000)
 
@@ -624,9 +624,9 @@ class AAModel(torch.nn.Module):
                la_edge_sh, la_edge_weight
 
     def build_cross_rec_conv_graph(self, data):
-        # build the cross edges between ligan atoms, receptor residues and receptor atoms
 
-        # ATOM to RECEPTOR
+
+
         ar_edge_index = data['atom', 'receptor'].edge_index
         ar_edge_vec = data['receptor'].pos[ar_edge_index[1].long()] - data['atom'].pos[ar_edge_index[0].long()]
         ar_edge_attr = self.rec_distance_expansion(ar_edge_vec.norm(dim=-1))
@@ -636,8 +636,8 @@ class AAModel(torch.nn.Module):
         return ar_edge_attr, ar_edge_sh, ar_edge_weight
 
     def build_center_conv_graph(self, data):
-        # build the filter for the convolution of the center with the ligand atoms
-        # for translational and rotational score
+
+
         edge_index = torch.cat([data['ligand'].batch.unsqueeze(0), torch.arange(len(data['ligand'].batch)).to(data['ligand'].x.device).unsqueeze(0)], dim=0)
 
         center_pos, count = torch.zeros((data.num_graphs, 3)).to(data['ligand'].x.device), torch.zeros((data.num_graphs, 3)).to(data['ligand'].x.device)
@@ -652,7 +652,7 @@ class AAModel(torch.nn.Module):
         return edge_index, edge_attr, edge_sh
 
     def build_bond_conv_graph(self, data):
-        # build graph for the pseudotorque layer
+
         bonds = data['ligand', 'ligand'].edge_index[:, data['ligand'].edge_mask].long()
         bond_pos = (data['ligand'].pos[bonds[0]] + data['ligand'].pos[bonds[1]]) / 2
         bond_batch = data['ligand'].batch[bonds[0]]

@@ -254,12 +254,12 @@ def _splice_branch_at_leaf(
     source_to_new = {}
     branch_to_new = {}
 
-    # item:
-    # (
-    #   origin_kind,
-    #   old_node_id,
-    #   new_parent_id,
-    # )
+
+
+
+
+
+
     stack = [
         (
             "source",
@@ -670,7 +670,7 @@ def _replay_replacement_path(
             )
 
             if len(child_ids) != 2:
-                # Keep current pipeline aligned with the curated route grammar.
+
                 continue
 
             reactant_mols = []
@@ -759,8 +759,8 @@ def _replay_replacement_path(
                         )
                     )
                 except AtomLineageError:
-                    # Reject provenance-invalid products without discarding
-                    # other valid reaction outcomes for this branch.
+
+
                     continue
 
                 broken_bond = (

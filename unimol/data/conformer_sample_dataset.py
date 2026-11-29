@@ -91,10 +91,10 @@ class ConformerSamplePocketFinetuneDataset(BaseWrapperDataset):
     def __cached_item__(self, index: int, epoch: int):
         atoms = np.array(
             [a[0] for a in self.dataset[index][self.atoms]]
-        )  # only 'C H O N S'
+        )
         assert len(atoms) > 0
-        # This judgment is reserved for possible future expansion.
-        # The number of pocket conformations is 1, and the 'sample' does not work.
+
+
         if isinstance(self.dataset[index][self.coordinates], list):
             size = len(self.dataset[index][self.coordinates])
             with data_utils.numpy_seed(self.seed, epoch, index):
@@ -182,14 +182,14 @@ class ConformerSampleConfGV2Dataset(BaseWrapperDataset):
         assert len(atoms) > 0
         meta_df = self.dataset[index]["meta"]
         tgt_conf_ids = meta_df["gid"].unique()
-        # randomly choose one conf
+
         with data_utils.numpy_seed(self.seed, epoch, index):
             conf_id = np.random.choice(tgt_conf_ids)
         conf_df = meta_df[meta_df["gid"] == conf_id]
         conf_df = conf_df.sort_values("score").reset_index(drop=False)[
             : self.topN
-        ]  # only use top 5 confs for sampling...
-        # importance sampling with rmsd inverse score
+        ]
+
 
         def normalize(x, beta=1.0, smooth=0.1):
             x = 1.0 / (x**beta + smooth)
@@ -198,10 +198,10 @@ class ConformerSampleConfGV2Dataset(BaseWrapperDataset):
         rmsd_score = conf_df["score"].values
         weight = normalize(
             rmsd_score, beta=self.beta, smooth=self.smooth
-        )  # for smoothing purpose
+        )
         with data_utils.numpy_seed(self.seed, epoch, index):
             idx = np.random.choice(len(conf_df), 1, replace=False, p=weight)
-        # idx = [np.argmax(weight)]
+
         coordinates = conf_df.iloc[idx]["rdkit_coords"].values[0]
         tgt_coordinates = conf_df.iloc[idx]["tgt_coords"].values[0]
         return {

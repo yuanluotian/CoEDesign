@@ -26,7 +26,7 @@ def remove_all_handlers(logger):
 def configure_logger(loglevel=None, logger_name=LOGGER_NAME, logfile=None):
     """Do basic logger configuration and set our main logger"""
 
-    # Set as environment variable so other processes can retrieve it
+
     if loglevel is None:
         loglevel = os.environ.get(LOGLEVEL_KEY, "WARNING")
     else:
@@ -41,7 +41,7 @@ def configure_logger(loglevel=None, logger_name=LOGGER_NAME, logfile=None):
     def _prep_handler(handler):
         for ex_handler in logger.handlers:
             if type(ex_handler) == type(handler):
-                # Remove old handler, don't want to double-handle
+
                 logger.removeHandler(ex_handler)
         handler.setLevel(loglevel)
         handler.setFormatter(formatter)
@@ -60,17 +60,17 @@ def get_logger(base_name=LOGGER_NAME):
     return logger
 
 
-# def get_logger(base_name=LOGGER_NAME):
-#     """
-#     Return a logger.
-#     Use a different logger in each subprocess, though they should all have the same log level.
-#     """
-#     pid = os.getpid()
-#     logger_name = f"{base_name}-process-{pid}"
-#     logger = logging.getLogger(logger_name)
-#     if not logger.hasHandlers():
-#         configure_logger(logger_name=logger_name)
-#     return logger
+
+
+
+
+
+
+
+
+
+
+
 
 
 def get_git_revision_hash() -> str:

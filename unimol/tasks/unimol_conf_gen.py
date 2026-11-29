@@ -1,5 +1,5 @@
 # Copyright (c) DP Techonology, Inc. and its affiliates.
-#
+
 # This source code is licensed under the MIT license found in the
 # LICENSE file in the root directory of this source tree.
 
@@ -79,7 +79,7 @@ class UniMolConfGTask(UnicoreTask):
         super().__init__(args)
         self.dictionary = dictionary
         self.seed = args.seed
-        # add mask token
+
         self.mask_idx = dictionary.add_symbol("[MASK]", is_special=True)
 
     @classmethod
@@ -94,7 +94,7 @@ class UniMolConfGTask(UnicoreTask):
             split (str): name of the data scoure (e.g., bppp)
         """
         split_path = os.path.join(self.args.data, split + ".lmdb")
-        # split_path = os.path.join(self.args.data, self.args.task_name, split + ".lmdb")
+
         dataset = LMDBDataset(split_path)
         smi_dataset = KeyDataset(dataset, "smi")
         src_dataset = KeyDataset(dataset, "atoms")

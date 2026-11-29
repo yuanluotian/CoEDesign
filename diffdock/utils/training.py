@@ -19,19 +19,19 @@ def loss_function(tr_pred, rot_pred, tor_pred, sidechain_pred, data, t_to_sigma,
           for noise_type in ['tr', 'rot', 'tor']])
     mean_dims = (0, 1) if apply_mean else 1
 
-    # translation component
+
     tr_score = torch.cat([d.tr_score for d in data], dim=0) if device.type == 'cuda' else data.tr_score
     tr_sigma = tr_sigma.unsqueeze(-1)
     tr_loss = ((tr_pred.cpu() - tr_score.cpu()) ** 2 * tr_sigma.cpu() ** 2).mean(dim=mean_dims)
     tr_base_loss = (tr_score ** 2 * tr_sigma ** 2).mean(dim=mean_dims).detach()
 
-    # rotation component
+
     rot_score = torch.cat([d.rot_score for d in data], dim=0) if device.type == 'cuda' else data.rot_score
     rot_score_norm = so3.score_norm(rot_sigma.cpu()).unsqueeze(-1)
     rot_loss = (((rot_pred.cpu() - rot_score.cpu()) / rot_score_norm) ** 2).mean(dim=mean_dims)
     rot_base_loss = ((rot_score.cpu() / rot_score_norm) ** 2).mean(dim=mean_dims).detach()
 
-    # torsion component
+
     if not no_torsion:
         edge_tor_sigma = torch.from_numpy(
             np.concatenate([d.tor_sigma_edge for d in data] if device.type == 'cuda' else data.tor_sigma_edge))
@@ -93,7 +93,7 @@ def loss_function(tr_pred, rot_pred, tor_pred, sidechain_pred, data, t_to_sigma,
         chi_angles = torch.where(torch.isnan(chi_angles), torch.zeros_like(chi_angles, device=device), chi_angles)
 
         difference = torch.abs(chi_pred - chi_angles)
-        difference = torch.min(difference, 1 - difference) # angles are circular and 360 degrees = 1
+        difference = torch.min(difference, 1 - difference)
 
         sidechain_base_loss = (chi_angles ** 2).detach().mean(dim=1) + 0.0001
         sidechain_loss = (difference ** 2).mean(dim=1) / sidechain_base_loss.mean()
@@ -189,18 +189,18 @@ def train_epoch(model, loader, optimizer, device, t_to_sigma, loss_fn, ema_weigh
                 print('| WARNING: ran out of memory, skipping batch')
                 for p in model.parameters():
                     if p.grad is not None:
-                        del p.grad  # free some memory
+                        del p.grad
                 torch.cuda.empty_cache()
                 continue
             elif 'Input mismatch' in str(e):
                 print('| WARNING: weird torch_cluster error, skipping batch')
                 for p in model.parameters():
                     if p.grad is not None:
-                        del p.grad  # free some memory
+                        del p.grad
                 torch.cuda.empty_cache()
                 continue
             else:
-                #raise e
+
                 print(e)
                 continue
             
@@ -242,14 +242,14 @@ def test_epoch(model, loader, device, t_to_sigma, loss_fn, test_sigma_intervals=
                 print('| WARNING: ran out of memory, skipping batch')
                 for p in model.parameters():
                     if p.grad is not None:
-                        del p.grad  # free some memory
+                        del p.grad
                 torch.cuda.empty_cache()
                 continue
             elif 'Input mismatch' in str(e):
                 print('| WARNING: weird torch_cluster error, skipping batch')
                 for p in model.parameters():
                     if p.grad is not None:
-                        del p.grad  # free some memory
+                        del p.grad
                 torch.cuda.empty_cache()
                 continue
             else:
@@ -304,8 +304,8 @@ def inference_epoch_fix(model, complex_graphs, device, t_to_sigma, args):
 
         if isinstance(orig_complex_graph['ligand'].orig_pos, list):
             orig_complex_graph['ligand'].orig_pos = orig_complex_graph['ligand'].orig_pos[0]
-        # if len(orig_complex_graph['ligand'].orig_pos.shape) == 3:
-        #     orig_complex_graph['ligand'].orig_pos = orig_complex_graph['ligand'].orig_pos[0]
+
+
 
         ligand_pos = np.asarray(
             [complex_graph['ligand'].pos.cpu().numpy()[filterHs] for complex_graph in predictions_list])

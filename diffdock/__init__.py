@@ -24,8 +24,8 @@ def diffdock_inference_subp_run(content):
     logger.info(cmd)
     open(log_file, "a").writelines([cmd+"\n"])
     r = subprocess.run(cmd, shell=True, text=True, stdout=open(log_file, "a"), stderr=subprocess.STDOUT)
-    # print(r.stdout.strip())
-    # print(r.stderr.strip())
+
+
 
 def inference_diffdock_trajectroy(protein_file, ligand_files, ret_dir, diffdock_ckpt, log_file, inference_step, num_process, device, n_confs, diffdock_dir, diffdock_python):
     assert num_process<=len(ligand_files)
@@ -92,49 +92,3 @@ def diffdock_inference(protein_file, ligand_files, ret_dir, diffdock_ckpt, log_f
 
     for i in range(num_process):
         os.system("rm {} -f".format(os.path.join(ret_dir, "{}.pkl".format(i))))
-    #         if inner_output[0] is not None:
-    #             txn_write.put(f"{i}".encode("ascii"), inner_output[0])
-    #             i+=1
-    #         elif inner_output[0] is None:
-    #             failed_num[inner_output[1]]+=1
-
-# diffdock_inference_subp_run(
-#     0, 
-#     "/home/luotian/data/HelixSyn/diffdock", 
-#     "/home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb",
-#     "/home/luotian/HelixSyn_v2/tmp/1110.pkl",
-#     "/home/luotian/HelixSyn_v2/tmp",
-#     20
-#     )
-
-if __name__=="__main__":
-
-    open("/home/luotian/CoeDesign/tmp/diffdock.log", "w")
-
-    # diffdock_inference("/home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb", [
-    #     "/home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_ligand.sdf", 
-    #     "/home/luotian/data/pdbbind_2020_crystal_docking/1a0t/1a0t_ligand.sdf",
-    #     "/home/luotian/data/pdbbind_2020_crystal_docking/1a1b/1a1b_ligand.sdf"],
-    #     "/home/luotian/HelixSyn_v2/tmp",
-    #     "/home/luotian/data/HelixSyn/diffdock",
-    #     "/home/luotian/HelixSyn_v2/tmp/diffdock.log"
-    #     )
-    
-    ret = inference_diffdock_trajectroy(
-        protein_file="/home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_protein.pdb",
-        ligand_files=["/home/luotian/data/pdbbind_2020_crystal_docking/1a0q/1a0q_ligand.sdf", 
-            "/home/luotian/data/pdbbind_2020_crystal_docking/1a0t/1a0t_ligand.sdf",
-            "/home/luotian/data/pdbbind_2020_crystal_docking/1a1b/1a1b_ligand.sdf",
-        ],
-        ret_dir="/home/luotian/CoeDesign/tmp",
-        diffdock_ckpt="/home/luotian/data/HelixSyn/diffdock",
-        log_file="/home/luotian/CoeDesign/tmp/diffdock.log",
-        inference_step=25,
-        num_process=1,
-        device=6,
-        n_confs=10,
-        diffdock_dir="/home/luotian/CoeDesign/diffdock",
-        diffdock_python="/home/anaconda3/envs/diffdock/bin/python"
-    )
-
-    print(ret)

@@ -1,4 +1,4 @@
-# /data/coedesign/dataset_curation/src/retrosynthesis/branch.py
+
 
 from __future__ import annotations
 
@@ -18,9 +18,9 @@ from .route import (
 )
 
 
-# ============================================================
-# Chemical canonicalization
-# ============================================================
+
+
+
 
 def canonicalize_smiles(
     smiles: str,
@@ -84,7 +84,7 @@ def canonicalize_smiles(
         )
     )
 
-    # Make disconnected-component ordering explicitly deterministic.
+
     return ".".join(
         sorted(
             canonical.split(".")
@@ -111,9 +111,9 @@ def canonicalize_template_text(
     )
 
 
-# ============================================================
-# Subtree / route statistics
-# ============================================================
+
+
+
 
 def count_reaction_steps_from_node(
     route: SynthesisRoute,
@@ -132,7 +132,7 @@ def count_reaction_steps_from_node(
         MolNode or RxnNode ID from which counting begins.
     """
 
-    # Validate ID early.
+
     route.get_node_by_id(
         root_id
     )
@@ -192,9 +192,9 @@ def count_reaction_steps(
     )
 
 
-# ============================================================
-# Branch atom-identity rebuilding
-# ============================================================
+
+
+
 
 def rebuild_route_atom_identity(
     branch: SynthesisRoute,
@@ -251,9 +251,9 @@ def rebuild_route_atom_identity(
 
     next_route_ink = 1
 
-    # --------------------------------------------------------
-    # 1. Remap atom ROUTE_INK and reset MOL_INK
-    # --------------------------------------------------------
+
+
+
 
     for node in (
         branch.nodes
@@ -309,9 +309,9 @@ def rebuild_route_atom_identity(
                 atom.GetIdx() + 1,
             )
 
-    # --------------------------------------------------------
-    # 2. Remap RxnNode.broken_bond
-    # --------------------------------------------------------
+
+
+
 
     for node in (
         branch.nodes
@@ -383,9 +383,9 @@ def rebuild_route_atom_identity(
             ),
         )
 
-    # --------------------------------------------------------
-    # 3. Rebuild atom_map_info
-    # --------------------------------------------------------
+
+
+
 
     branch.rebuild_atom_map_info(
         require_complete=True
@@ -394,9 +394,9 @@ def rebuild_route_atom_identity(
     return old_to_new
 
 
-# ============================================================
-# Branch extraction
-# ============================================================
+
+
+
 
 def extract_branch(
     source_route: SynthesisRoute,
@@ -451,9 +451,9 @@ def extract_branch(
         recomputed depth / root / leaf flags
     """
 
-    # --------------------------------------------------------
-    # Validate source root
-    # --------------------------------------------------------
+
+
+
 
     source_root = (
         source_route.get_node_by_id(
@@ -467,9 +467,9 @@ def extract_branch(
             f"{source_root_id}"
         )
 
-    # --------------------------------------------------------
-    # Determine complete subtree
-    # --------------------------------------------------------
+
+
+
 
     old_ids = (
         source_route.get_descendant_ids(
@@ -488,9 +488,9 @@ def extract_branch(
         old_ids
     )
 
-    # --------------------------------------------------------
-    # Copy nodes and compactly reindex them
-    # --------------------------------------------------------
+
+
+
 
     old_to_new_id: Dict[
         str,
@@ -528,9 +528,9 @@ def extract_branch(
             new_node.get_id()
         )
 
-    # --------------------------------------------------------
-    # Rebuild p2c / c2p
-    # --------------------------------------------------------
+
+
+
 
     new_p2c: Dict[
         str,
@@ -612,9 +612,9 @@ def extract_branch(
                 ]
             )
 
-    # --------------------------------------------------------
-    # Construct standalone SynthesisRoute
-    # --------------------------------------------------------
+
+
+
 
     branch = (
         SynthesisRoute()
@@ -624,7 +624,7 @@ def extract_branch(
         new_nodes
     )
 
-    # DFS traversal always places source_root_id first.
+
     branch.root_index = 0
 
     branch.p2c = (
@@ -641,23 +641,23 @@ def extract_branch(
         branch.nodes[0].smi
     )
 
-    # --------------------------------------------------------
-    # Rebuild route-local atom identity
-    # --------------------------------------------------------
+
+
+
 
     rebuild_route_atom_identity(
         branch
     )
 
-    # --------------------------------------------------------
-    # Refresh graph metadata
-    # --------------------------------------------------------
+
+
+
 
     branch.refresh_metadata()
 
-    # --------------------------------------------------------
-    # Validate final branch
-    # --------------------------------------------------------
+
+
+
 
     validate_branch(
         branch
@@ -666,9 +666,9 @@ def extract_branch(
     return branch
 
 
-# ============================================================
-# Branch validation
-# ============================================================
+
+
+
 
 def validate_branch(
     route: SynthesisRoute,
@@ -704,17 +704,17 @@ def validate_branch(
             "Empty branch."
         )
 
-    # --------------------------------------------------------
-    # Generic SynthesisRoute validation
-    # --------------------------------------------------------
+
+
+
 
     route.validate_topology(
         validate_atom_map=True
     )
 
-    # --------------------------------------------------------
-    # Branch root convention
-    # --------------------------------------------------------
+
+
+
 
     if route.root_index != 0:
         raise ValueError(
@@ -730,9 +730,9 @@ def validate_branch(
             "Branch root must be MolNode."
         )
 
-    # --------------------------------------------------------
-    # Compact node indexing
-    # --------------------------------------------------------
+
+
+
 
     for (
         index,
@@ -749,9 +749,9 @@ def validate_branch(
                 f"expected={index}."
             )
 
-    # --------------------------------------------------------
-    # Route-specific reaction structure
-    # --------------------------------------------------------
+
+
+
 
     valid_route_inks = set(
         route.atom_map_info.keys()
@@ -774,9 +774,9 @@ def validate_branch(
 
         if node.is_mol:
 
-            # Current retrosynthesis representation:
-            #
-            # MolNode -> zero or one RxnNode
+
+
+
             if len(children) > 1:
                 raise ValueError(
                     f"{node_id} has more than "
@@ -803,8 +803,8 @@ def validate_branch(
 
         elif node.is_rxn:
 
-            # Current branch representation is restricted to binary
-            # retrosynthetic disconnections.
+
+
             if len(children) != 2:
                 raise ValueError(
                     f"{node_id} must have "
@@ -874,8 +874,8 @@ def validate_branch(
                     f"{sorted(unknown)}"
                 )
 
-            # Both sides describe the same disconnected product bond,
-            # just viewed from product vs precursor representations.
+
+
             if {
                 int(a0),
                 int(a1),
@@ -897,9 +897,9 @@ def validate_branch(
                 f"{node_id}"
             )
 
-    # --------------------------------------------------------
-    # Root ROUTE_INK convention
-    # --------------------------------------------------------
+
+
+
 
     root_inks = [
         get_atom_int_prop(
@@ -932,9 +932,9 @@ def validate_branch(
             f"{expected_root_inks}"
         )
 
-    # --------------------------------------------------------
-    # Depth
-    # --------------------------------------------------------
+
+
+
 
     expected_depth = (
         route.backpropagation_depth(
@@ -953,13 +953,13 @@ def validate_branch(
         )
 
 
-# Backward-compatible name used by the old extract_branch.py.
+
 validate_route = validate_branch
 
 
-# ============================================================
-# Branch tree signatures
-# ============================================================
+
+
+
 
 def _subtree_signature_text(
     route: SynthesisRoute,
@@ -1114,9 +1114,9 @@ def branch_tree_signature(
     )
 
 
-# ============================================================
-# Lightweight branch information
-# ============================================================
+
+
+
 
 def branch_root_smiles(
     route: SynthesisRoute,
@@ -1150,9 +1150,9 @@ def is_leaf_only_branch(
     )
 
 
-# ============================================================
-# Public API
-# ============================================================
+
+
+
 
 __all__ = [
     "canonicalize_smiles",
